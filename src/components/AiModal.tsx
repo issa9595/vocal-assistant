@@ -19,32 +19,14 @@ import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { useCalendarStore } from "@/store/useCalendarStore";
 import { useChatStore } from "@/store/useChatStore";
 import { callAssistantAPI } from "@/services/assistantApi";
+import { executeAssistantAction } from "@/lib/assistant/executeAction";
+import { isValidDate } from "@/lib/dateHelpers";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { StatusIndicator } from "@/components/chat/StatusIndicator";
 import { SuggestionChip } from "@/components/chat/SuggestionChip";
 import { MicrophoneButton } from "@/components/chat/MicrophoneButton";
 import LumiaMarkLogo from "@/components/LumiaMarkLogo";
-import type {
-  Message,
-  SpeechRecognitionStatus,
-  AssistantResponse,
-  GeminiRequestPayload,
-} from "@/types/message";
-
-/**
- * Événement tel que renvoyé par l'API (dates sérialisées en string JSON)
- */
-interface ApiEvent {
-  id: string;
-  title: string;
-  start: string;
-  end: string;
-  createdAt: string;
-  source?: "voice" | "manual" | "ai";
-  description?: string;
-  location?: string;
-  meta?: { groupId?: string };
-}
+import type { GeminiRequestPayload } from "@/types/assistant";
 
 /**
  * Props du composant AiModal
@@ -55,14 +37,6 @@ interface AiModalProps {
   /** Callback pour fermer la modale */
   onClose: () => void;
 }
-
-/**
- * Génère un ID unique pour les messages
- */
-const generateMessageId = (): string => {
-  return `msg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-};
-
 
 /**
  * Composant AiModal
@@ -92,215 +66,20 @@ export function AiModal({ isOpen, onClose }: AiModalProps) {
   // ========== STORE ZUSTAND ==========
   const {
     events,
-    addEvent,
-    addEvents,
+    createEvents,
     updateEvent,
     deleteEvent,
-    findEventByTitle,
     viewMode,
     referenceDate,
   } = useCalendarStore();
 
-  // Store chat (aligné avec le pattern du calendrier)
   const {
     messages,
     conversationId: currentConversationId,
-    isHydrated,
     addMessage,
-    setMessages,
     setConversationId,
     hydrateFromSupabase,
   } = useChatStore();
-
-  /**
-   * Exécute une action retournée par l'assistant
-   * Met à jour le store agenda en fonction du type d'action
-   * 
-   * IMPORTANT: Pour les créations d'événements, on appelle directement l'API
-   * pour sauvegarder dans Supabase, puis on met à jour le store avec les
-   * événements retournés (qui ont les vrais IDs de Supabase).
-   */
-  const executeAction = useCallback(async (response: AssistantResponse) => {
-    const { action } = response;
-
-    switch (action.type) {
-      case "add_event": {
-        const start = action.event.start ? new Date(action.event.start) : new Date();
-        const end = action.event.end ? new Date(action.event.end) : new Date(start.getTime() + 60 * 60 * 1000);
-        
-        // Appeler directement l'API pour sauvegarder dans Supabase
-        try {
-          const apiResponse = await fetch("/api/events", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              events: [{
-                title: action.event.title,
-                start: start.toISOString(),
-                end: end.toISOString(),
-                description: action.event.description,
-                location: action.event.location,
-                source: "ai",
-              }],
-            }),
-          });
-
-          if (apiResponse.ok) {
-            const data = await apiResponse.json();
-            const createdEvents = data.events || [];
-            
-            // Mettre à jour le store avec les événements créés (avec leurs IDs Supabase)
-            if (createdEvents.length > 0) {
-              const eventsToAdd = createdEvents.map((evt: ApiEvent) => ({
-                id: evt.id,
-                title: evt.title,
-                start: new Date(evt.start),
-                end: new Date(evt.end),
-                createdAt: new Date(evt.createdAt),
-                source: evt.source || "ai",
-                description: evt.description,
-                location: evt.location,
-                meta: evt.meta,
-              }));
-              
-              // Utiliser addEvents qui accepte des événements complets
-              addEvents(eventsToAdd);
-            }
-          } else {
-            console.error("Erreur lors de la création de l'événement dans Supabase");
-            // Fallback: ajouter quand même localement si l'API échoue
-            addEvent({
-              title: action.event.title,
-              start,
-              end,
-              description: action.event.description,
-              location: action.event.location,
-              source: "ai",
-            });
-          }
-        } catch (error) {
-          console.error("Erreur lors de l'appel API:", error);
-          // Fallback: ajouter quand même localement si l'API échoue
-          addEvent({
-            title: action.event.title,
-            start,
-            end,
-            description: action.event.description,
-            location: action.event.location,
-            source: "ai",
-          });
-        }
-        break;
-      }
-      case "update_event": {
-        if (action.eventId) {
-          updateEvent(action.eventId, {
-            title: action.title,
-            start: action.start ? new Date(action.start) : undefined,
-            end: action.end ? new Date(action.end) : undefined,
-            description: action.description,
-            location: action.location,
-            source: "voice",
-          });
-        }
-        break;
-      }
-      case "delete_event": {
-        if (action.eventId) {
-          deleteEvent(action.eventId);
-        } else if (action.title) {
-          const evt = findEventByTitle(action.title);
-          if (evt) deleteEvent(evt.id);
-        }
-        break;
-      }
-      case "list_events":
-        // rien côté store
-        break;
-      case "create_plan": {
-        // Crée plusieurs événements en une seule fois avec un groupId commun
-        const groupId = action.plan.groupId || `group_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        
-        const eventsToCreate = action.plan.events.map((eventInput) => ({
-          title: eventInput.title,
-          start: new Date(eventInput.start).toISOString(),
-          end: new Date(eventInput.end).toISOString(),
-          description: eventInput.description,
-          location: eventInput.location,
-          source: "ai" as const,
-          meta: {
-            groupId,
-          },
-        }));
-
-        // Appeler directement l'API pour sauvegarder dans Supabase
-        try {
-          const apiResponse = await fetch("/api/events", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ events: eventsToCreate }),
-          });
-
-          if (apiResponse.ok) {
-            const data = await apiResponse.json();
-            const createdEvents = data.events || [];
-            
-            // Mettre à jour le store avec les événements créés (avec leurs IDs Supabase)
-            if (createdEvents.length > 0) {
-              const eventsToAdd = createdEvents.map((evt: ApiEvent) => ({
-                id: evt.id,
-                title: evt.title,
-                start: new Date(evt.start),
-                end: new Date(evt.end),
-                createdAt: new Date(evt.createdAt),
-                source: evt.source || "ai",
-                description: evt.description,
-                location: evt.location,
-                meta: evt.meta,
-              }));
-              
-              // Utiliser addEvents qui accepte des événements complets
-              addEvents(eventsToAdd);
-            }
-          } else {
-            console.error("Erreur lors de la création des événements dans Supabase");
-            // Fallback: ajouter quand même localement si l'API échoue
-            const fallbackEvents = action.plan.events.map((eventInput) => ({
-              title: eventInput.title,
-              start: new Date(eventInput.start),
-              end: new Date(eventInput.end),
-              description: eventInput.description,
-              location: eventInput.location,
-              source: "ai" as const,
-              meta: {
-                groupId,
-              },
-            }));
-            addEvents(fallbackEvents);
-          }
-        } catch (error) {
-          console.error("Erreur lors de l'appel API:", error);
-          // Fallback: ajouter quand même localement si l'API échoue
-          const fallbackEvents = action.plan.events.map((eventInput) => ({
-            title: eventInput.title,
-            start: new Date(eventInput.start),
-            end: new Date(eventInput.end),
-            description: eventInput.description,
-            location: eventInput.location,
-            source: "ai" as const,
-            meta: {
-              groupId,
-            },
-          }));
-          addEvents(fallbackEvents);
-        }
-        break;
-      }
-      case "none":
-      default:
-        break;
-    }
-  }, [addEvent, addEvents, updateEvent, deleteEvent, findEventByTitle]);
 
   /**
    * Callback appelé quand la reconnaissance vocale produit un résultat
@@ -336,22 +115,12 @@ export function AiModal({ isOpen, onClose }: AiModalProps) {
     setIsLoading(true);
 
     try {
-      // Fonction helper pour valider une date
-      const isValidDate = (date: Date | undefined | null): date is Date => {
-        return date instanceof Date && !isNaN(date.getTime());
-      };
-
-      // Préparation du payload pour l'API
-      // Note: `now` sera calculé côté serveur si non fourni, mais on peut aussi l'envoyer côté client
-      // Utiliser les messages du store (qui sont déjà à jour)
-      const currentMessages = messages;
       const payload: GeminiRequestPayload = {
         userMessage: transcript,
-        conversationHistory: currentMessages.map((m) => ({
+        conversationHistory: messages.map((m) => ({
           role: m.role,
           content: m.content,
         })),
-        // Filtrer les événements avec des dates valides uniquement
         currentEvents: events
           .filter((evt) => isValidDate(evt.start) && isValidDate(evt.end))
           .map((evt) => ({
@@ -362,83 +131,39 @@ export function AiModal({ isOpen, onClose }: AiModalProps) {
           })),
         viewMode,
         referenceDate: isValidDate(referenceDate) ? referenceDate.toISOString() : new Date().toISOString(),
-        // `now` sera calculé côté serveur, mais on peut l'omettre ici
-        // Le serveur utilisera getCurrentDateTimeEuropeParis() si `now` n'est pas fourni
       };
 
-      // Appel à l'API Gemini
       const response = await callAssistantAPI(payload);
 
-      // Vérifier si c'est une erreur gérée (429, 503) - dans ce cas, on ne log pas d'erreur console
-      const isHandledError = response.message.includes("⚠️");
-      
-      // Exécution de l'action si présente (seulement si ce n'est pas une erreur gérée)
-      // Note: executeAction est maintenant async pour gérer les appels API
-      if (!isHandledError) {
-        await executeAction(response);
-      }
+      // Erreur gérée (quota, service surchargé) : on affiche son message, sans action
+      const result = response.error
+        ? { ok: true as const }
+        : await executeAssistantAction(response.action, {
+            events,
+            createEvents,
+            updateEvent,
+            deleteEvent,
+          });
 
-      // Ajout de la réponse de l'assistant via le store (qui synchronise automatiquement avec Supabase)
+      // Si l'action n'a pas abouti, on le dit au lieu de la confirmation du modèle
       addMessage({
         role: "assistant",
-        content: response.message,
+        content: result.ok ? response.message : result.message,
       });
-
     } catch (error) {
-      // Ne log l'erreur que si ce n'est pas une erreur gérée (429, 503)
-      // Ces erreurs sont déjà gérées dans callAssistantAPI et retournées comme réponse normale
-      const isHandledError = error && typeof error === "object" && 
-        ("status" in error && ((error as { status?: number }).status === 429 || (error as { status?: number }).status === 503));
-      
-      if (!isHandledError) {
-        console.error("Erreur lors de l'appel à l'assistant:", error);
-      }
-      
-      // Déterminer le message d'erreur approprié
-      let errorContent = "Désolé, une erreur s'est produite. Veuillez réessayer.";
-      
-      // Vérifier le type d'erreur pour afficher un message approprié
-      if (error && typeof error === "object") {
-        const errorObj = error as { status?: number; message?: string; error?: string };
-        
-        // Erreur de quota (429)
-        if (errorObj.status === 429 || errorObj.error === "QUOTA_EXCEEDED") {
-          errorContent = "⚠️ Le quota quotidien de l'API Gemini a été atteint (20 requêtes/jour en version gratuite). Veuillez réessayer demain ou passer à un plan payant. Pour plus d'informations : https://ai.google.dev/gemini-api/docs/rate-limits";
-        }
-        // Erreur de service surchargé (503)
-        else if (errorObj.status === 503 || errorObj.error === "SERVICE_UNAVAILABLE") {
-          errorContent = "⚠️ Le service Gemini est temporairement surchargé. Veuillez réessayer dans quelques instants.";
-        }
-        // Si l'API a retourné un message d'erreur structuré, l'utiliser
-        else if (errorObj.message) {
-          errorContent = errorObj.message;
-        }
-      }
-      
-      // Essayer de récupérer le message depuis la réponse API si disponible
-      try {
-        if (error && typeof error === "object" && "response" in error) {
-          const apiError = error as { response?: { json?: () => Promise<{ message?: string }> } };
-          if (apiError.response?.json) {
-            const errorData = await apiError.response.json();
-            if (errorData.message) {
-              errorContent = errorData.message;
-            }
-          }
-        }
-      } catch {
-        // Ignorer les erreurs de parsing
-      }
-      
-      // Message d'erreur via le store
+      console.error("Erreur lors de l'appel à l'assistant:", error);
+
       addMessage({
         role: "assistant",
-        content: errorContent,
+        content:
+          error instanceof Error && error.message
+            ? error.message
+            : "Désolé, une erreur s'est produite. Veuillez réessayer.",
       });
     } finally {
       setIsLoading(false);
     }
-  }, [messages, events, viewMode, referenceDate, executeAction, currentConversationId, addMessage, setConversationId]);
+  }, [messages, events, viewMode, referenceDate, createEvents, updateEvent, deleteEvent, currentConversationId, addMessage, setConversationId]);
 
   // ========== CHARGEMENT INITIAL DEPUIS SUPABASE ==========
   

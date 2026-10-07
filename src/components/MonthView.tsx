@@ -7,7 +7,8 @@
 
 import { useState, useMemo } from "react";
 import { useCalendarStore } from "@/store/useCalendarStore";
-import type { CalendarEvent } from "@/types/message";
+import type { CalendarEvent } from "@/types/calendar";
+import { formatTime } from "@/lib/dateHelpers";
 
 const MONTHS = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -17,8 +18,6 @@ const MONTHS = [
 const formatDayHeader = (date: Date): string =>
   date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
-const formatTime = (date: Date): string =>
-  date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 const getAvailableYears = (): number[] => {
   const y = new Date().getFullYear();

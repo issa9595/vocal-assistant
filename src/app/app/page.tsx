@@ -4,12 +4,14 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useCalendarStore } from "@/store/useCalendarStore";
 import { createClient } from "@/lib/supabase/client";
+import { clearLocalUserData, purgeLegacyCache } from "@/lib/clearLocalUserData";
 import { DailyCalendar } from "@/components/DailyCalendar";
 import { WeekView } from "@/components/WeekView";
 import { MonthView } from "@/components/MonthView";
 import { ViewSelector } from "@/components/ViewSelector";
 import { AiFabButton } from "@/components/AiFabButton";
 import { AiModal } from "@/components/AiModal";
+import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 import LumiaLogo from "@/components/LumiaLogo";
 
 /**
@@ -20,24 +22,20 @@ import LumiaLogo from "@/components/LumiaLogo";
  * - Desktop (md+) : layout 80/20 avec calendrier à gauche (80%) et panneau à droite (20%)
  */
 export default function AppPage() {
-  const { viewMode, setViewMode } = useCalendarStore();
+  const { viewMode, status, loadEvents } = useCalendarStore();
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const router = useRouter();
 
-  // La vue « Année » a été retirée : on replie tout viewMode obsolète (ex. persisté
-  // en localStorage) sur « Mois » pour garder le sélecteur et le contenu cohérents.
+  // Supabase est la source de vérité : l'agenda est chargé à chaque ouverture de l'app.
   useEffect(() => {
-    if (viewMode !== "day" && viewMode !== "week" && viewMode !== "month") {
-      setViewMode("month");
-    }
-  }, [viewMode, setViewMode]);
-
-  // Vue effectivement rendue (évite tout écran blanc le temps de la migration ci-dessus)
-  const view = viewMode === "day" || viewMode === "week" ? viewMode : "month";
+    purgeLegacyCache();
+    loadEvents();
+  }, [loadEvents]);
 
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
+    clearLocalUserData();
     router.push("/accueil");
   }
 
@@ -102,6 +100,15 @@ export default function AppPage() {
                 <line x1="21" y1="12" x2="9" y2="12"/>
               </svg>
             </button>
+
+            {/* Séparateur : la suppression de compte n'est pas une action de
+                navigation courante, elle ne doit pas se confondre avec la
+                déconnexion juste à côté. */}
+            <span
+              aria-hidden="true"
+              className="w-px h-5 bg-[var(--border-subtle)]"
+            />
+            <DeleteAccountDialog />
           </div>
         </div>
       </header>
@@ -130,9 +137,37 @@ export default function AppPage() {
             md:w-full
             flex-1
           ">
-            {view === "day" && <DailyCalendar />}
-            {view === "week" && <WeekView />}
-            {view === "month" && <MonthView />}
+            {status === "error" && (
+              <div
+                role="alert"
+                className="
+                  glass-panel
+                  mb-4 px-4 py-3
+                  rounded-2xl
+                  flex items-center justify-between gap-4
+                  text-sm
+                "
+              >
+                <span>Impossible de charger votre agenda. Vérifiez votre connexion.</span>
+                <button
+                  onClick={() => loadEvents()}
+                  className="
+                    shrink-0
+                    px-3 py-1.5
+                    rounded-full
+                    cursor-pointer
+                    font-medium
+                    hover:bg-[rgba(255,255,255,0.4)]
+                    transition-all duration-200
+                  "
+                >
+                  Réessayer
+                </button>
+              </div>
+            )}
+            {viewMode === "day" && <DailyCalendar />}
+            {viewMode === "week" && <WeekView />}
+            {viewMode === "month" && <MonthView />}
           </div>
         </div>
       </main>

@@ -1,7 +1,7 @@
 // src/components/chat/StatusIndicator.tsx
 "use client";
 
-import type { SpeechRecognitionStatus } from "@/types/message";
+import type { SpeechRecognitionStatus } from "@/types/speech";
 
 interface StatusIndicatorProps {
   status: SpeechRecognitionStatus;

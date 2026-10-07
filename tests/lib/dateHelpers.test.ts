@@ -8,6 +8,9 @@ import {
   startOfMonth,
   endOfMonth,
   isWithin,
+  isValidDate,
+  isValidIsoDate,
+  getCurrentDateTimeEuropeParis,
 } from "@/lib/dateHelpers";
 
 // Mercredi 15 avril 2026, 14:30
@@ -71,5 +74,36 @@ describe("dateHelpers", () => {
     expect(isWithin(ref, start, end)).toBe(true);
     expect(isWithin(start, start, end)).toBe(true);
     expect(isWithin(new Date(2026, 3, 16), start, end)).toBe(false);
+  });
+});
+
+describe("validation", () => {
+  it("isValidDate n'accepte que des objets Date valides", () => {
+    expect(isValidDate(new Date())).toBe(true);
+    expect(isValidDate(new Date("nope"))).toBe(false);
+    expect(isValidDate("2026-04-15")).toBe(false);
+    expect(isValidDate(null)).toBe(false);
+  });
+
+  it("isValidIsoDate refuse les valeurs non parsables ou démesurées", () => {
+    expect(isValidIsoDate("2026-04-15T14:30:00+02:00")).toBe(true);
+    expect(isValidIsoDate("demain 14h")).toBe(false);
+    expect(isValidIsoDate(`2026-04-15${" ".repeat(40)}`)).toBe(false);
+    expect(isValidIsoDate(1776256200000)).toBe(false);
+  });
+});
+
+describe("getCurrentDateTimeEuropeParis", () => {
+  it("retourne une ISO string avec offset +01:00 ou +02:00", () => {
+    const iso = getCurrentDateTimeEuropeParis();
+    expect(iso).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+0[12]:00$/
+    );
+  });
+
+  it("retourne une date parsable proche de maintenant (< 5 s d'écart)", () => {
+    const iso = getCurrentDateTimeEuropeParis();
+    const parsed = new Date(iso);
+    expect(Math.abs(parsed.getTime() - Date.now())).toBeLessThan(5000);
   });
 });

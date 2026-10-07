@@ -1,7 +1,7 @@
 // src/components/chat/MessageBubble.tsx
 "use client";
 
-import type { Message } from "@/types/message";
+import type { Message } from "@/types/chat";
 
 const formatTimestamp = (date: Date | string): string => {
   const dateObj = typeof date === "string" ? new Date(date) : date;

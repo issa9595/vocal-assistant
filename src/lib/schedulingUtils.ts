@@ -1,5 +1,5 @@
 // src/lib/schedulingUtils.ts
-import type { CalendarEvent } from "@/types/message";
+import type { CalendarEvent } from "@/types/calendar";
 
 export interface FreeSlot {
   start: Date;

@@ -113,7 +113,15 @@ export interface Database {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      /**
+       * Supprime le compte de l'appelant et toutes ses données (AUTH-04, RGPD art. 17).
+       * Définie en `security definer` : elle n'agit que sur `auth.uid()`.
+       * Cf. supabase/migrations/20260909131931_delete_account.sql
+       */
+      delete_my_account: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

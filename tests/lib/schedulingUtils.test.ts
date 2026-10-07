@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { findFreeSlots, canFitEvent } from "@/lib/schedulingUtils";
-import type { CalendarEvent } from "@/types/message";
+import type { CalendarEvent } from "@/types/calendar";
 
 const HOUR = 60 * 60 * 1000;
 

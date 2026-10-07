@@ -8,152 +8,61 @@
  */
 
 import { NextResponse } from "next/server";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import type { CalendarEvent } from "@/types/message";
+import { jsonError, readJsonBody, withAuth } from "@/lib/api/withAuth";
+import { EVENTS_WRITE_RATE_LIMIT, parseEventUpdate, rowToEvent } from "@/lib/api/events";
+
+type Params = { id: string };
 
 /**
  * PUT /api/events/[id]
  * Met à jour un événement
  */
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { error: "Supabase n'est pas configuré. Veuillez configurer NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY dans .env.local" },
-        { status: 503 }
-      );
-    }
-
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-    }
-
-    const { id } = await params;
-    const body = await request.json();
-    const updates: Partial<CalendarEvent> = body;
-
-    const updateData: Partial<{
-      title: string;
-      start_time: string;
-      end_time: string;
-      description: string | null;
-      location: string | null;
-      source: "voice" | "manual" | "ai" | null;
-      meta: { groupId?: string } | null;
-    }> = {};
-
-    if (updates.title !== undefined) updateData.title = updates.title;
-    if (updates.start !== undefined) {
-      updateData.start_time = updates.start instanceof Date
-        ? updates.start.toISOString()
-        : updates.start;
-    }
-    if (updates.end !== undefined) {
-      updateData.end_time = updates.end instanceof Date
-        ? updates.end.toISOString()
-        : updates.end;
-    }
-    if (updates.description !== undefined) updateData.description = updates.description || null;
-    if (updates.location !== undefined) updateData.location = updates.location || null;
-    if (updates.source !== undefined) updateData.source = (updates.source as "voice" | "manual" | "ai" | null) || null;
-    if (updates.meta !== undefined) {
-      updateData.meta = updates.meta ? { groupId: updates.meta.groupId } : null;
+export const PUT = withAuth<Params>(
+  { label: "events", rateLimit: EVENTS_WRITE_RATE_LIMIT },
+  async ({ request, user, supabase, params }) => {
+    const parsed = parseEventUpdate(await readJsonBody(request));
+    if (!parsed.ok) {
+      return jsonError(parsed.error, 400);
     }
 
     const { data, error } = await supabase
       .from("calendar_events")
-      .update(updateData)
-      .eq("id", id)
+      .update(parsed.value)
+      .eq("id", params.id)
       .eq("user_id", user.id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error("Erreur Supabase:", error);
-      return NextResponse.json(
-        { error: "Erreur lors de la mise à jour de l'événement" },
-        { status: 500 }
-      );
+      return jsonError("Erreur lors de la mise à jour de l'événement", 500);
     }
-
     if (!data) {
-      return NextResponse.json(
-        { error: "Événement non trouvé" },
-        { status: 404 }
-      );
+      return jsonError("Événement non trouvé", 404);
     }
 
-    const event: CalendarEvent = {
-      id: data.id,
-      title: data.title,
-      start: new Date(data.start_time),
-      end: new Date(data.end_time),
-      createdAt: new Date(data.created_at),
-      source: data.source || undefined,
-      description: data.description || undefined,
-      location: data.location || undefined,
-      meta: data.meta ? (data.meta as { groupId?: string }) : undefined,
-    };
-
-    return NextResponse.json({ event });
-  } catch (error) {
-    console.error("Erreur API events:", error);
-    return NextResponse.json(
-      { error: "Erreur serveur" },
-      { status: 500 }
-    );
+    return NextResponse.json({ event: rowToEvent(data) });
   }
-}
+);
 
 /**
  * DELETE /api/events/[id]
  * Supprime un événement
  */
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    if (!isSupabaseConfigured()) {
-      return NextResponse.json(
-        { error: "Supabase n'est pas configuré. Veuillez configurer NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_ANON_KEY dans .env.local" },
-        { status: 503 }
-      );
-    }
-
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-    }
-
-    const { id } = await params;
-
+export const DELETE = withAuth<Params>(
+  { label: "events", rateLimit: EVENTS_WRITE_RATE_LIMIT },
+  async ({ user, supabase, params }) => {
     const { error } = await supabase
       .from("calendar_events")
       .delete()
-      .eq("id", id)
+      .eq("id", params.id)
       .eq("user_id", user.id);
 
     if (error) {
       console.error("Erreur Supabase:", error);
-      return NextResponse.json(
-        { error: "Erreur lors de la suppression de l'événement" },
-        { status: 500 }
-      );
+      return jsonError("Erreur lors de la suppression de l'événement", 500);
     }
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Erreur API events:", error);
-    return NextResponse.json(
-      { error: "Erreur serveur" },
-      { status: 500 }
-    );
   }
-}
+);

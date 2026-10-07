@@ -13,7 +13,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import type { SpeechRecognitionStatus } from "@/types/message";
+import type { SpeechRecognitionStatus } from "@/types/speech";
 
 /**
  * Interface pour les types de l'API Web Speech

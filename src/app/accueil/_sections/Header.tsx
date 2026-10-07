@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import LumiaLogo from "@/components/LumiaLogo";
 import { createClient } from "@/lib/supabase/client";
+import { clearLocalUserData } from "@/lib/clearLocalUserData";
 import type { User } from "@supabase/supabase-js";
 import { ArrowRightIcon } from "./Icons";
 
@@ -36,6 +37,7 @@ export default function Header() {
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
+    clearLocalUserData();
     router.refresh();
   }
 

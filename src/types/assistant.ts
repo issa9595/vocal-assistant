@@ -1,70 +1,10 @@
 /**
- * @file message.ts
- * @description Définition des types TypeScript pour la gestion des messages,
- *              des tâches et des actions de l'assistant IA.
- * 
- * Ce fichier centralise tous les types liés aux messages échangés entre
- * l'utilisateur et l'assistant IA, conformément aux principes de Clean Architecture.
+ * @file assistant.ts
+ * @description Types des échanges avec l'assistant IA (actions, réponse, payload).
  */
 
-/**
- * Rôle d'un message dans la conversation
- * - "user" : Message envoyé par l'utilisateur (transcription vocale)
- * - "assistant" : Réponse générée par l'IA
- */
-export type MessageRole = "user" | "assistant";
-
-/**
- * Structure d'un message dans l'historique de conversation
- * 
- * @property id - Identifiant unique du message (pour la clé React)
- * @property role - Rôle de l'émetteur (utilisateur ou assistant)
- * @property content - Contenu textuel du message
- * @property createdAt - Horodatage de création du message
- */
-export interface Message {
-  id: string;
-  role: MessageRole;
-  content: string;
-  createdAt: Date;
-}
-
-/**
- * Structure d'un évènement de calendrier
- * 
- * @property id - Identifiant unique
- * @property title - Nom de l'évènement
- * @property start - Date/heure de début
- * @property end - Date/heure de fin
- * @property createdAt - Date de création
- * @property source - Origine (voix, manuel ou IA)
- * @property description - Description optionnelle
- * @property location - Lieu optionnel
- * @property meta - Métadonnées optionnelles (ex: groupId pour relier plusieurs événements)
- */
-export interface CalendarEvent {
-  id: string;
-  title: string;
-  start: Date;
-  end: Date;
-  createdAt: Date;
-  source?: "voice" | "manual" | "ai";
-  description?: string;
-  location?: string;
-  meta?: {
-    groupId?: string; // Pour relier plusieurs événements à un même objectif (ex: "dîner lasagnes")
-  };
-}
-
-
-/**
- * États possibles de la reconnaissance vocale
- * - "idle" : En attente, pas d'écoute
- * - "listening" : Écoute en cours
- * - "processing" : Traitement de la transcription
- * - "error" : Erreur survenue
- */
-export type SpeechRecognitionStatus = "idle" | "listening" | "processing" | "error";
+import type { CalendarViewMode } from "./calendar";
+import type { MessageRole } from "./chat";
 
 /**
  * Types d'actions que l'assistant IA peut déclencher
@@ -160,6 +100,9 @@ export type AssistantAction =
   | CreatePlanAction
   | NoAction;
 
+/** Erreurs gérées renvoyées par /api/assistant */
+export type AssistantErrorCode = "QUOTA_EXCEEDED" | "SERVICE_UNAVAILABLE";
+
 /**
  * Réponse complète de l'assistant IA
  * Contient le message à afficher et l'action éventuelle à exécuter
@@ -167,6 +110,8 @@ export type AssistantAction =
 export interface AssistantResponse {
   message: string;
   action: AssistantAction;
+  /** Présent quand la réponse est une erreur gérée (quota, service indisponible) */
+  error?: AssistantErrorCode;
 }
 
 /**
@@ -184,8 +129,7 @@ export interface GeminiRequestPayload {
     start: string;
     end: string;
   }>;
-  viewMode: "day" | "week" | "month" | "year";
+  viewMode: CalendarViewMode;
   referenceDate: string; // ISO string
-  now?: string; // ISO string de la date/heure actuelle en Europe/Paris (optionnel, calculé côté serveur si absent)
 }
 

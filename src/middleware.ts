@@ -6,10 +6,14 @@
  * - Non connecté → redirect /auth
  * Routes publiques : /accueil, /auth, /auth/callback
  * - Connecté sur /auth → redirect /app
+ *
+ * En développement uniquement, AUTH_BYPASS=true dans `.env` ouvre l'app sans
+ * compte (voir lib/devAuthBypass.ts).
  */
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAuthBypassEnabled, warnAuthBypass } from "@/lib/devAuthBypass";
 
 /**
  * Anti-spam : on ne log l'erreur Supabase qu'une fois toutes les 30 s
@@ -18,6 +22,18 @@ import { NextResponse, type NextRequest } from "next/server";
 let lastAuthErrorLog = 0;
 
 export async function middleware(request: NextRequest) {
+  // Accès provisoire de développement : on entre sans session, et /auth mène
+  // droit à l'app. Inopérant en production (voir lib/devAuthBypass.ts).
+  if (isAuthBypassEnabled()) {
+    warnAuthBypass();
+    if (request.nextUrl.pathname === "/auth") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/app";
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -64,19 +80,25 @@ export async function middleware(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl;
+  const isAppRoute = pathname.startsWith("/app");
+
+  // Les cookies de session posés pendant cette requête doivent suivre la redirection
+  const redirectTo = (target: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = target;
+    const response = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
 
   // Protéger /app : rediriger vers /auth si non connecté
-  if (pathname.startsWith("/app") && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/auth";
-    return NextResponse.redirect(url);
+  if (isAppRoute && !user) {
+    return redirectTo("/auth");
   }
 
   // Éviter que les utilisateurs connectés restent sur /auth
   if (pathname === "/auth" && user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/app";
-    return NextResponse.redirect(url);
+    return redirectTo("/app");
   }
 
   return supabaseResponse;

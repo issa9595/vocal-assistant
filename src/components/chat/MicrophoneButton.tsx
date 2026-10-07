@@ -1,6 +1,6 @@
 "use client";
 
-import type { SpeechRecognitionStatus } from "@/types/message";
+import type { SpeechRecognitionStatus } from "@/types/speech";
 
 interface MicrophoneButtonProps {
   status: SpeechRecognitionStatus;

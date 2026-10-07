@@ -1,7 +1,7 @@
 // src/components/calendar/DayEventsSummary.tsx
 "use client";
 
-import type { CalendarEvent } from "@/types/message";
+import type { CalendarEvent } from "@/types/calendar";
 import { formatTime } from "@/lib/dateHelpers";
 
 interface DayEventsSummaryProps {

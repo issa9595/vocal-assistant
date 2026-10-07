@@ -10,7 +10,8 @@
 
 import { useMemo } from "react";
 import { useCalendarStore } from "@/store/useCalendarStore";
-import type { CalendarEvent } from "@/types/message";
+import type { CalendarEvent } from "@/types/calendar";
+import { formatTime } from "@/lib/dateHelpers";
 
 /**
  * Formate une date pour l'affichage (ex: "Lundi 11")
@@ -45,16 +46,6 @@ const formatDayFull = (date: Date): string => {
     weekday: "long",
     day: "numeric",
     month: "long",
-  });
-};
-
-/**
- * Formate une heure pour l'affichage (ex: "14:30")
- */
-const formatTime = (date: Date): string => {
-  return date.toLocaleTimeString("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
   });
 };
 

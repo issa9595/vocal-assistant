@@ -1,58 +1,64 @@
 /**
  * @file route.ts
  * @description API Route pour récupérer la conversation actuelle et ses messages
- * 
+ *
  * Endpoint:
  * - GET /api/conversations/current : Récupère la dernière conversation et ses messages
  */
 
 import { NextResponse } from "next/server";
-import { getOrCreateLatestConversation, getMessagesByConversationId } from "@/lib/supabase/conversations";
-import type { Message as MessageType } from "@/types/message";
+import { jsonError, withAuth } from "@/lib/api/withAuth";
 
 /**
  * GET /api/conversations/current
- * Récupère la dernière conversation et tous ses messages
+ * Récupère la dernière conversation (créée si aucune n'existe) et tous ses messages
  */
-export async function GET() {
-  try {
-    // Récupérer ou créer la dernière conversation
-    const conversation = await getOrCreateLatestConversation();
-    
-    // Récupérer tous les messages de cette conversation
-    const messagesDB = await getMessagesByConversationId(conversation.id);
-    
-    // Convertir les messages DB en format Message de l'application
-    const messages: MessageType[] = messagesDB.map((msg) => {
-      const createdAt = new Date(msg.created_at);
-      // Vérifier que la date est valide
-      if (isNaN(createdAt.getTime())) {
-        console.warn(`Date invalide pour le message ${msg.id}, utilisation de la date actuelle`);
-        return {
-          id: msg.id,
-          role: msg.role,
-          content: msg.content,
-          createdAt: new Date(),
-        };
-      }
-      return {
-        id: msg.id,
-        role: msg.role,
-        content: msg.content,
-        createdAt,
-      };
-    });
+export const GET = withAuth({ label: "conversations/current" }, async ({ user, supabase }) => {
+  const latest = await supabase
+    .from("conversations")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-    return NextResponse.json({
-      conversation,
-      messages,
-    });
-  } catch (error) {
-    console.error("Erreur API conversations/current:", error);
-    return NextResponse.json(
-      { error: "Erreur serveur" },
-      { status: 500 }
-    );
+  if (latest.error) {
+    console.error("Erreur Supabase:", latest.error);
+    return jsonError("Erreur lors de la récupération de la conversation", 500);
   }
-}
 
+  let conversation = latest.data;
+  if (!conversation) {
+    const created = await supabase
+      .from("conversations")
+      .insert({ user_id: user.id, title: null })
+      .select()
+      .single();
+
+    if (created.error) {
+      console.error("Erreur Supabase:", created.error);
+      return jsonError("Erreur lors de la création de la conversation", 500);
+    }
+    conversation = created.data;
+  }
+
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .eq("conversation_id", conversation.id)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Erreur Supabase:", error);
+    return jsonError("Erreur lors de la récupération des messages", 500);
+  }
+
+  const messages = (data || []).map((msg) => ({
+    id: msg.id,
+    role: msg.role,
+    content: msg.content,
+    createdAt: msg.created_at,
+  }));
+
+  return NextResponse.json({ conversation, messages });
+});

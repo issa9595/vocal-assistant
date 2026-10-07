@@ -13,7 +13,7 @@ import { useMemo } from "react";
 import { useCalendarStore } from "@/store/useCalendarStore";
 import { EventCard } from "@/components/calendar/EventCard";
 import { DayEventsSummary } from "@/components/calendar/DayEventsSummary";
-import type { CalendarEvent } from "@/types/message";
+import type { CalendarEvent } from "@/types/calendar";
 
 /**
  * Créneaux horaires de la journée (00:00 à 23:00)
