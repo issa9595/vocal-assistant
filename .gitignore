@@ -41,5 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# secrets monitoring (présent uniquement sur le VPS)
-monitoring/alertmanager/discord_webhook
+
+# Lumia version Antonin
+/deploiement/.env
+*.dump
+banc-ia*.txt
+

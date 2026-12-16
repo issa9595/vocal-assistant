@@ -10,7 +10,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "lcov"],
       reportsDirectory: "coverage",
-      include: ["src/lib/**", "src/store/**", "src/services/**", "src/app/api/**"],
+      include: ["src/lib/**", "src/server/**", "src/app/api/**"],
       exclude: ["**/*.d.ts"],
     },
   },

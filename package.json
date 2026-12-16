@@ -1,36 +1,37 @@
 {
-  "name": "voice-assistant",
-  "version": "0.1.0",
+  "name": "lumia-antonin",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "eslint",
-    "test": "vitest",
-    "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test": "vitest run",
+    "test:db": "bash scripts/tests-base.sh",
+    "db": "docker start lumia-dev-db 2>/dev/null || docker run -d --name lumia-dev-db -p 127.0.0.1:55432:5432 -e POSTGRES_USER=lumia -e POSTGRES_PASSWORD=lumia -e POSTGRES_DB=lumia -v lumia-dev-db:/var/lib/postgresql/data postgres:17-alpine",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^1.32.0",
-    "@google/generative-ai": "^0.24.1",
-    "@supabase/ssr": "^0.10.2",
-    "@supabase/supabase-js": "^2.87.1",
-    "next": "^16.4.0",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.2",
+    "next": "^16.4.5",
+    "pg": "^8.13.1",
     "react": "19.2.1",
     "react-dom": "19.2.1",
-    "zustand": "^5.0.9"
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "20.19.43",
+    "@types/pg": "^8.11.10",
+    "@types/react": "19.3.0",
     "@types/react-dom": "^19",
-    "@vitest/coverage-v8": "^4.1.9",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.0",
-    "tailwindcss": "^4",
-    "typescript": "^5",
+    "eslint-config-next": "^16.4.5",
+    "typescript": "5.9.3",
     "vitest": "^4.1.9"
   }
 }

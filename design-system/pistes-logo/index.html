@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumia, pistes de logo et couleurs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%23fff4e6'/%3E%3Cstop offset='.45' stop-color='%23ffc9a0'/%3E%3Cstop offset='1' stop-color='%23ff8f7e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='30' fill='url(%23g)'/%3E%3Cpath d='M37 25q4.5 3.6 9-.6' fill='none' stroke='%23230e54' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Lexend:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light;
+    --nuit:#230e54; --violet:#65499b; --gris:#5e5878; --trait:#e7e1ef;
+    --ciel:#6f9ee0; --lagon:#5cc6cf; --lavande:#a79be6; --corail:#ff8f7e; --peche:#ffc9a0; --creme:#fff4e6;
+    --fond:#fbf8f4;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:Lexend,system-ui,sans-serif;font-weight:300;color:var(--nuit);background:var(--fond);line-height:1.5;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,.fred{font-family:Fredoka,system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+  .page{max-width:1120px;margin:0 auto;padding:56px 28px 96px}
+  .tete{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:end;margin-bottom:64px}
+  .tete h1{font-size:clamp(36px,5vw,56px);line-height:1.05}
+  .tete p{color:var(--gris);font-size:17px;max-width:46ch;margin-top:14px}
+  .tete .note{font-size:14px;color:var(--gris);border-left:2px solid var(--corail);padding-left:14px}
+  section{margin-top:72px}
+  .etq{font-size:12px;font-weight:500;color:var(--violet);margin-bottom:10px}
+  h2{font-size:30px;line-height:1.15;margin-bottom:10px}
+  .chapo{color:var(--gris);max-width:62ch;margin-bottom:28px}
+
+  /* départ */
+  .depart{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .carte{background:#fff;border:1px solid var(--trait);border-radius:18px;padding:28px}
+  .carte h3{font-size:18px;margin-bottom:6px}
+  .carte p{font-size:14px;color:var(--gris)}
+  .actuel img{width:100%;max-width:380px;display:block;margin:10px 0 22px}
+  .inspi{display:grid;grid-template-columns:170px 1fr;gap:22px;align-items:center}
+  .inspi img{width:170px;border-radius:12px;display:block}
+  .inspi ul{padding-left:18px;font-size:14px;color:var(--gris)}
+  .inspi li{margin-top:6px}
+
+  /* nuancier */
+  .nuancier{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .nu{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--gris);font-variant-numeric:tabular-nums}
+  .nu i{width:18px;height:18px;border-radius:50%;display:block;border:1px solid rgba(35,14,84,.08)}
+
+  /* pistes */
+  .piste>*{min-width:0}
+  .piste{display:grid;grid-template-columns:1.15fr 1fr;gap:0;background:#fff;border:1px solid var(--trait);border-radius:22px;overflow:hidden;margin-top:28px}
+  .scene{position:relative;min-height:420px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .scene.aube{background:
+      radial-gradient(60% 55% at 30% 75%,rgba(255,143,126,.85),transparent 70%),
+      radial-gradient(55% 50% at 55% 95%,rgba(255,201,160,.9),transparent 70%),
+      radial-gradient(60% 60% at 90% 10%,rgba(92,198,207,.9),transparent 70%),
+      radial-gradient(50% 50% at 95% 90%,rgba(167,155,230,.9),transparent 70%),
+      var(--ciel)}
+  .scene.creme{background:radial-gradient(70% 70% at 50% 45%,#fff,var(--creme))}
+  .scene.nuit{background:radial-gradient(80% 70% at 50% 40%,#3a1f78,var(--nuit))}
+  .grain::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.32;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .scene svg.grand{overflow:visible;width:min(300px,70%);height:auto;position:relative;z-index:1}
+  .infos{padding:34px 34px 30px;display:flex;flex-direction:column;gap:18px}
+  .infos .num{font-family:Fredoka;font-weight:500;font-size:14px;color:var(--corail)}
+  .infos h3{font-size:26px;line-height:1.1}
+  .infos p{font-size:15px;color:var(--gris)}
+  .pour{font-size:14px;color:var(--gris)}
+  .pour b{font-weight:500;color:var(--nuit)}
+  .marque{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;background:var(--fond)}
+  .marque.sombre{background:var(--nuit)}
+  .marque.sombre .mot{color:var(--creme)}
+  .marque svg{width:44px;height:44px;flex:none}
+  .mot{font-family:Fredoka;font-weight:600;font-size:34px;line-height:1;color:var(--nuit);letter-spacing:-.01em;position:relative}
+  .mot .i{position:relative;display:inline-block}
+  .mot .i b{position:absolute;left:50%;top:.02em;width:.26em;height:.26em;border-radius:50%;transform:translateX(-50%);
+    background:radial-gradient(circle at 35% 35%,var(--creme),var(--peche) 45%,var(--corail));box-shadow:0 0 .35em rgba(255,143,126,.9)}
+  .tailles{display:flex;align-items:flex-end;gap:18px;font-size:11px;color:var(--gris)}
+  .tailles div{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .onglet{display:inline-flex;align-items:center;gap:8px;background:#ecebf0;border-radius:10px 10px 0 0;padding:7px 14px 7px 10px;font-size:12px;color:#333;font-weight:400}
+
+  /* palette */
+  .palette{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
+  .pa{border-radius:16px;overflow:hidden;border:1px solid var(--trait);background:#fff}
+  .pa .c{height:120px}
+  .pa .t{padding:12px 12px 14px}
+  .pa .t b{display:block;font-family:Fredoka;font-weight:600;font-size:15px}
+  .pa .t code{font-size:12px;color:var(--gris);font-family:ui-monospace,Menlo,monospace}
+  .pa .t span{display:block;font-size:12px;color:var(--gris);margin-top:4px;line-height:1.35}
+  .degrade{margin-top:14px;height:84px;border-radius:16px;position:relative;overflow:hidden;
+    background:linear-gradient(100deg,var(--corail) 0%,var(--peche) 28%,var(--creme) 45%,var(--lavande) 68%,var(--ciel) 85%,var(--lagon) 100%)}
+  .degrade span{position:absolute;left:18px;bottom:14px;font-size:13px;color:var(--nuit);font-weight:400}
+  .regles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+  .regles .carte p{margin-top:4px}
+
+  .fin{margin-top:72px;padding:28px;border-radius:18px;background:var(--nuit);color:var(--creme)}
+  .fin h2{color:#fff;font-size:24px}
+  .fin p{color:#d9d2ef;margin-top:8px;max-width:70ch}
+
+  @media (max-width:860px){
+    .tete,.depart,.piste{grid-template-columns:1fr}
+    .scene{min-height:320px}
+    .palette{grid-template-columns:repeat(2,1fr)}
+    .regles{grid-template-columns:1fr}
+    .inspi{grid-template-columns:110px 1fr}
+    .inspi img{width:110px}
+  }
+</style>
+</head>
+<body>
+
+<!-- Symboles réutilisés -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A : la silhouette en lumière -->
+    <radialGradient id="a-tete" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff4e6"/><stop offset=".5" stop-color="#ffc9a0"/><stop offset="1" stop-color="#ff8f7e"/></radialGradient>
+    <linearGradient id="a-corps" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4e6"/><stop offset=".55" stop-color="#ffd9c0"/><stop offset="1" stop-color="#ffb39f"/></linearGradient>
+    <linearGradient id="a-bras" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a79be6"/><stop offset="1" stop-color="#d9d2fb"/></linearGradient>
+    <linearGradient id="a-jg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f9ee0"/><stop offset="1" stop-color="#a79be6"/></linearGradient>
+    <linearGradient id="a-jd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a79be6"/><stop offset="1" stop-color="#5cc6cf"/></linearGradient>
+    <filter id="flou-doux" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="b"/>
+      <feDisplacementMap in="SourceGraphic" in2="b" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation=".6"/>
+    </filter>
+    <filter id="flou-fort" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" result="b"/><feDisplacementMap in="SourceGraphic" in2="b" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation=".9"/></filter>
+    <filter id="halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+    <radialGradient id="halo-chaud"><stop offset="0" stop-color="#ff8f7e" stop-opacity=".45"/><stop offset="1" stop-color="#ff8f7e" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo-peche"><stop offset="0" stop-color="#ffc9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffc9a0" stop-opacity="0"/></radialGradient>
+
+    <symbol id="sil-plat" viewBox="0 0 410 477">
+      <circle cx="205" cy="105" r="104" fill="url(#a-tete)"/>
+      <path d="M10 420C0 390 40 375 90 375C150 375 200 395 220 420C235 445 200 470 140 472C70 475 20 455 10 420Z" fill="url(#a-jg)"/>
+      <path d="M220 410C260 385 320 372 370 378C405 385 410 420 395 445C380 470 340 472 300 465C260 455 230 435 220 410Z" fill="url(#a-jd)"/>
+      <path d="M222 350C200 330 215 270 260 235C300 205 345 195 350 225C355 260 320 310 280 335C255 350 235 355 222 350Z" fill="url(#a-bras)"/>
+      <path d="M60 225C55 200 90 185 115 200C135 215 145 260 165 310C190 370 240 420 345 470L230 472C150 460 95 400 75 340C62 300 62 255 60 225Z" fill="url(#a-corps)"/>
+    </symbol>
+
+    <!-- B : l'orbe serein -->
+    <radialGradient id="b-orbe" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#fff4e6"/><stop offset=".38" stop-color="#ffc9a0"/><stop offset=".72" stop-color="#ff8f7e"/><stop offset="1" stop-color="#a79be6"/></radialGradient>
+    <symbol id="orbe" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="30" fill="url(#b-orbe)"/>
+      <circle cx="22" cy="20" r="7" fill="#fff" opacity=".55"/>
+      <path d="M37 25q4.5 3.6 9-.6" fill="none" stroke="#230e54" stroke-width="2.8" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- C : le profil levé -->
+    <linearGradient id="c-peau" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff4e6"/><stop offset=".45" stop-color="#ffd2b0"/><stop offset=".8" stop-color="#ff9f88"/><stop offset="1" stop-color="#f58a8a"/></linearGradient>
+    <linearGradient id="c-ciel" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a79be6"/><stop offset=".55" stop-color="#6f9ee0"/><stop offset="1" stop-color="#5cc6cf"/></linearGradient>
+    <linearGradient id="c-fondu" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="c-masque" maskContentUnits="userSpaceOnUse"><rect x="0" y="0" width="200" height="240" fill="url(#c-fondu)"/></mask>
+    <symbol id="profil" viewBox="0 0 200 240">
+      <g mask="url(#c-masque)">
+        <circle cx="60" cy="56" r="19" fill="url(#c-peau)"/>
+        <path d="M72 240C76 200 78 172 70 150C45 130 42 80 70 52C92 32 130 30 150 45C160 52 166 57 170 62C178 62 188 60 192 64C194 69 186 76 178 78C181 82 180 86 176 88L173 90C179 93 178 98 172 100C168 108 160 112 150 112C140 114 133 121 131 135C128 160 132 200 138 240Z" fill="url(#c-peau)"/>
+        <path d="M141 67q7 5.5 14 .5" fill="none" stroke="#d9566f" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="146" cy="84" r="9" fill="#ff8f7e" opacity=".35"/>
+      </g>
+    </symbol>
+    <symbol id="profil-tuile" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="16" fill="url(#c-ciel)"/>
+      <svg x="4" y="4" width="56" height="62" viewBox="20 20 180 220"><use href="#profil"/></svg>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="page">
+
+  <header class="tete">
+    <div>
+      <p class="etq">Lumia, identité visuelle</p>
+      <h1>Trois pistes de logo, une palette qui sent l'aube</h1>
+      <p>Point de départ : le logo actuel de lumia.okavio.com et l'image Pinterest que tu m'as envoyée. Aucune piste n'est en ligne, rien ne change dans l'app tant que tu n'as pas choisi.</p>
+    </div>
+    <p class="note">Ce que je retiens de l'image : un visage tourné vers la lumière, les yeux fermés, un dégradé chaud et froid qui se mélange, et un grain doux, presque duveteux. Pas de contour net.</p>
+  </header>
+
+  <section>
+    <p class="etq">Le point de départ</p>
+    <h2>Ce qui existe, ce qui inspire</h2>
+    <div class="depart">
+      <div class="carte actuel">
+        <h3>Le logo actuel</h3>
+        <img src="logo-actuel.png" alt="Logo actuel de Lumia : silhouette en méditation et mot Lumia en violet nuit">
+        <p>Une silhouette en méditation, en aplats, avec le mot «&nbsp;Lumia&nbsp;» en violet nuit. Couleurs de l'app :</p>
+        <div class="nuancier">
+          <span class="nu"><i style="background:#230e54"></i>#230e54</span>
+          <span class="nu"><i style="background:#65499b"></i>#65499b</span>
+          <span class="nu"><i style="background:#babaf4"></i>#babaf4</span>
+          <span class="nu"><i style="background:#eab9b9"></i>#eab9b9</span>
+          <span class="nu"><i style="background:#f9dede"></i>#f9dede</span>
+          <span class="nu"><i style="background:#f9f8ff"></i>#f9f8ff</span>
+        </div>
+      </div>
+      <div class="carte">
+        <h3>L'inspiration</h3>
+        <div class="inspi">
+          <img src="inspiration.webp" alt="Image d'inspiration Pinterest : un chat blanc tête levée, yeux fermés, dans un dégradé granuleux bleu, corail et pêche">
+          <ul>
+            <li>Tête levée, yeux fermés : la sérénité, l'apaisement.</li>
+            <li>Couleurs prises dans l'image : bleu ciel, lagon, lavande, corail, pêche, crème.</li>
+            <li>Le grain et les bords flous donnent la douceur, comme une lumière à travers un voile.</li>
+          </ul>
+        </div>
+        <div class="nuancier" style="margin-top:18px">
+          <span class="nu"><i style="background:#6f9ee0"></i>#6f9ee0</span>
+          <span class="nu"><i style="background:#5cc6cf"></i>#5cc6cf</span>
+          <span class="nu"><i style="background:#a79be6"></i>#a79be6</span>
+          <span class="nu"><i style="background:#ff8f7e"></i>#ff8f7e</span>
+          <span class="nu"><i style="background:#ffc9a0"></i>#ffc9a0</span>
+          <span class="nu"><i style="background:#fff4e6"></i>#fff4e6</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="etq">Les propositions</p>
+    <h2>Trois pistes, de la plus proche du logo actuel à la plus proche de l'image</h2>
+    <p class="chapo">Les trois restent dans la même direction, celle de ton image : dégradé chaud et froid, grain, lumière douce. Chaque piste est montrée en grand sur son fond, avec le mot «&nbsp;lumia&nbsp;», sur fond clair et sur fond nuit, puis aux tailles d'une icône d'appli et d'un onglet de navigateur.</p>
+
+    <!-- Piste A -->
+    <article class="piste">
+      <div class="scene aube grain">
+        <svg class="grand" viewBox="-40 -40 490 557" aria-label="Piste A : la silhouette en lumière">
+          <use href="#sil-plat" width="410" height="477" filter="url(#halo)" opacity=".55"/>
+          <use href="#sil-plat" width="410" height="477" filter="url(#flou-doux)"/>
+        </svg>
+      </div>
+      <div class="infos">
+        <span class="num">Piste A</span>
+        <h3>La silhouette en lumière</h3>
+        <p>On garde la silhouette que tout le monde connaît, et les cinq poses de l'app, mais elle n'est plus en aplats : chaque forme devient un dégradé, la tête est un soleil couchant, un halo l'entoure. C'est la piste la plus sûre : rien à réapprendre, tout devient plus doux.</p>
+        <div class="marque"><svg viewBox="0 0 410 477"><use href="#sil-plat"/></svg><span class="mot">lum<span class="i">ı<b></b></span>a</span></div>
+        <div class="marque sombre"><svg viewBox="0 0 410 477"><use href="#sil-plat"/></svg><span class="mot">lum<span class="i">ı<b></b></span>a</span></div>
+        <div class="tailles">
+          <div><svg width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#fff4e6"/><svg x="10" y="8" width="44" height="48" viewBox="0 0 410 477"><use href="#sil-plat"/></svg></svg>icône d'appli</div>
+          <div><svg width="32" height="32" viewBox="0 0 410 477"><use href="#sil-plat"/></svg>32 px</div>
+          <div><span class="onglet"><svg width="16" height="16" viewBox="0 0 410 477"><use href="#sil-plat"/></svg>Lumia</span>onglet, 16 px</div>
+        </div>
+        <p class="pour"><b>Pour :</b> continuité totale. <b>Contre :</b> à 16 px la silhouette devient une tache, il faudra un symbole simplifié pour l'onglet.</p>
+      </div>
+    </article>
+
+    <!-- Piste B -->
+    <article class="piste">
+      <div class="scene creme grain">
+        <svg class="grand" viewBox="-14 -14 92 92" aria-label="Piste B : l'orbe serein">
+          <circle cx="32" cy="32" r="46" fill="url(#halo-chaud)"/>
+          <use href="#orbe" width="64" height="64"/>
+        </svg>
+      </div>
+      <div class="infos">
+        <span class="num">Piste B</span>
+        <h3>L'orbe serein</h3>
+        <p>On ne garde que la tête de la silhouette, ce disque rose, et on la tourne vers la lumière : un soleil en dégradé, un œil fermé posé en haut à droite, comme le chat de l'image qui lève le nez. Un seul trait suffit à dire «&nbsp;je suis là, tout va bien&nbsp;». C'est la piste la plus lisible en petit.</p>
+        <div class="marque"><svg viewBox="0 0 64 64"><use href="#orbe"/></svg><span class="mot">lum<span class="i">ı<b></b></span>a</span></div>
+        <div class="marque sombre"><svg viewBox="0 0 64 64"><use href="#orbe"/></svg><span class="mot">lum<span class="i">ı<b></b></span>a</span></div>
+        <div class="tailles">
+          <div><svg width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#230e54"/><svg x="10" y="10" width="44" height="44" viewBox="0 0 64 64"><use href="#orbe"/></svg></svg>icône d'appli</div>
+          <div><svg width="32" height="32" viewBox="0 0 64 64"><use href="#orbe"/></svg>32 px</div>
+          <div><span class="onglet"><svg width="16" height="16" viewBox="0 0 64 64"><use href="#orbe"/></svg>Lumia</span>onglet, 16 px</div>
+        </div>
+        <p class="pour"><b>Pour :</b> net à toutes les tailles, se décline en animation (l'œil qui s'ouvre quand Lumia écoute). <b>Contre :</b> on perd la silhouette comme logo, elle resterait la mascotte des poses.</p>
+      </div>
+    </article>
+
+    <!-- Piste C -->
+    <article class="piste">
+      <div class="scene aube grain">
+        <svg class="grand" viewBox="-20 -20 240 260" aria-label="Piste C : le profil levé">
+          <circle cx="160" cy="70" r="90" fill="url(#halo-peche)"/>
+          <use href="#profil" width="200" height="240" filter="url(#flou-fort)"/>
+        </svg>
+      </div>
+      <div class="infos">
+        <span class="num">Piste C</span>
+        <h3>Le profil levé</h3>
+        <p>La piste la plus fidèle à ton image : un profil humain qui lève le visage vers la lumière, les yeux fermés, avec le chignon de la silhouette actuelle. Même dégradé chaud sur fond de ciel, mêmes bords duveteux. Lumia devient quelqu'un, pas un symbole.</p>
+        <div class="marque"><svg viewBox="0 0 64 64"><use href="#profil-tuile"/></svg><span class="mot">lum<span class="i">ı<b></b></span>a</span></div>
+        <div class="marque sombre"><svg viewBox="0 0 64 64"><use href="#profil-tuile"/></svg><span class="mot">lum<span class="i">ı<b></b></span>a</span></div>
+        <div class="tailles">
+          <div><svg width="64" height="64" viewBox="0 0 64 64"><use href="#profil-tuile"/></svg>icône d'appli</div>
+          <div><svg width="32" height="32" viewBox="0 0 64 64"><use href="#profil-tuile"/></svg>32 px</div>
+          <div><span class="onglet"><svg width="16" height="16" viewBox="0 0 64 64"><use href="#profil-tuile"/></svg>Lumia</span>onglet, 16 px</div>
+        </div>
+        <p class="pour"><b>Pour :</b> le plus de caractère et d'humain, une vraie mascotte qui peut changer d'expression. <b>Contre :</b> le plus dur à dessiner proprement, il faudra une version finale tracée à la main (Figma ou illustratrice).</p>
+      </div>
+    </article>
+  </section>
+
+  <section>
+    <p class="etq">La palette proposée</p>
+    <h2>«&nbsp;Aube&nbsp;» : les couleurs de l'image, plus le violet nuit</h2>
+    <p class="chapo">On garde le violet nuit pour le texte, il porte la lisibilité. Les six autres viennent de l'image et remplacent les roses et lavandes actuels.</p>
+    <div class="palette">
+      <div class="pa"><div class="c" style="background:#230e54"></div><div class="t"><b>Nuit</b><code>#230e54</code><span>Texte, mot «&nbsp;lumia&nbsp;», fonds sombres</span></div></div>
+      <div class="pa"><div class="c" style="background:#ff8f7e"></div><div class="t"><b>Corail</b><code>#ff8f7e</code><span>Accent chaud, échéances, le point du i</span></div></div>
+      <div class="pa"><div class="c" style="background:#ffc9a0"></div><div class="t"><b>Pêche</b><code>#ffc9a0</code><span>Cartes chaudes, bulles de Lumia</span></div></div>
+      <div class="pa"><div class="c" style="background:#fff4e6"></div><div class="t"><b>Crème</b><code>#fff4e6</code><span>Fond des écrans, à la place du blanc bleuté</span></div></div>
+      <div class="pa"><div class="c" style="background:#a79be6"></div><div class="t"><b>Lavande</b><code>#a79be6</code><span>Ce que Lumia propose, pastilles</span></div></div>
+      <div class="pa"><div class="c" style="background:#6f9ee0"></div><div class="t"><b>Ciel</b><code>#6f9ee0</code><span>Grands fonds, landing, écran de bienvenue</span></div></div>
+      <div class="pa"><div class="c" style="background:#5cc6cf"></div><div class="t"><b>Lagon</b><code>#5cc6cf</code><span>Écoute en cours, confirmations</span></div></div>
+    </div>
+    <div class="degrade grain"><span>Le dégradé signature, pour les grands fonds et l'écran d'écoute</span></div>
+    <div class="regles">
+      <div class="carte"><h3>Le texte reste nuit</h3><p>Jamais de texte en corail ou en lagon sur crème : le contraste est trop faible. Le texte courant est toujours en nuit #230e54.</p></div>
+      <div class="carte"><h3>Le grain, en grand seulement</h3><p>Le grain et le flou vont sur les grands fonds (landing, écran d'écoute). Les boutons et les cartes restent nets.</p></div>
+      <div class="carte"><h3>Le mot garde Fredoka</h3><p>La police des titres de l'app. Le point du i devient la petite lumière corail, dans les trois pistes.</p></div>
+    </div>
+  </section>
+
+  <section class="fin">
+    <h2>Pour choisir</h2>
+    <p>Dis-moi la piste (A, B ou C), ou un mélange : par exemple la silhouette A pour la landing et l'orbe B pour l'icône et l'onglet. Ensuite je dessine la version finale propre, je la décline en icônes d'appli et je la passe dans l'app.</p>
+  </section>
+
+</main>
+</body>
+</html>

@@ -42,10 +42,7 @@ design-system
 *.html
 Instruction.md
 PROMPT-*.md
-SUPABASE_SETUP.md
 
-# Monitoring (configs montées en volume, pas dans l'image)
-monitoring
 
 # Logs
 npm-debug.log*

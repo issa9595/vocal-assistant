@@ -1,289 +1,132 @@
-/**
- * @file useSpeechRecognition.ts
- * @description Hook personnalisé pour la gestion de la reconnaissance vocale
- *              via l'API Web Speech (SpeechRecognition).
- * 
- * Ce hook encapsule toute la logique de reconnaissance vocale et expose
- * une interface simple pour les composants qui l'utilisent.
- * 
- * IMPORTANT: L'API Web Speech n'est pas supportée par tous les navigateurs.
- * Ce hook gère gracieusement les cas où l'API n'est pas disponible.
- */
-
 "use client";
-
-import { useState, useCallback, useRef, useEffect } from "react";
+/**
+ * Dictée par la reconnaissance vocale du navigateur (Chrome, Edge, Safari).
+ *
+ * Un moteur neuf à chaque écoute, gardé dans une référence : un rendu de la page ne recrée ni ne
+ * coupe jamais l'écoute en cours. Le texte provisoire s'affiche pendant qu'on parle ; le texte
+ * final part au rappel quand l'écoute se termine (fin de phrase, « J'ai fini » ou erreur).
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SpeechRecognitionStatus } from "@/types/speech";
+import { assembler } from "@/lib/dictee";
 
-/**
- * Interface pour les types de l'API Web Speech
- * Nécessaire car TypeScript ne connaît pas nativement ces types
- */
-interface SpeechRecognitionEvent extends Event {
-  results: SpeechRecognitionResultList;
-  resultIndex: number;
+interface Resultat { isFinal: boolean; length: number; [i: number]: { transcript: string } }
+interface Moteur {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: ((e: { results: ArrayLike<Resultat> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+}
+type Constructeur = new () => Moteur;
+
+function constructeur(): Constructeur | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: Constructeur; webkitSpeechRecognition?: Constructeur };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-interface SpeechRecognitionErrorEvent extends Event {
-  error: string;
-  message: string;
-}
+const MESSAGES: Record<string, string> = {
+  "not-allowed": "Lumia n'a pas accès au micro. Autorisez-le dans les réglages du navigateur (le cadenas à gauche de l'adresse), ou écrivez votre demande.",
+  "service-not-allowed": "La dictée est coupée sur cet appareil. Sur iPhone : Réglages, Général, Clavier, Activer la dictée. Vous pouvez aussi écrire votre demande.",
+  "no-speech": "Aucune parole détectée. Réessayez, ou écrivez votre demande.",
+  "audio-capture": "Aucun micro détecté sur cet appareil.",
+  network: "La dictée a besoin d'Internet. Vérifiez la connexion, ou écrivez votre demande.",
+  "language-not-supported": "Ce navigateur ne sait pas dicter en français. Écrivez votre demande.",
+};
+const MESSAGE_PAR_DEFAUT = "La dictée s'est arrêtée. Réessayez, ou écrivez votre demande.";
+/** Si le navigateur ne signale pas la fin après « J'ai fini », on clôt l'écoute nous-mêmes. */
+const DELAI_FIN_MS = 2000;
 
-/**
- * Interface de retour du hook useSpeechRecognition
- */
-interface UseSpeechRecognitionReturn {
-  /** Texte transcrit de la dernière reconnaissance */
-  transcript: string;
-  /** État actuel de la reconnaissance vocale */
-  status: SpeechRecognitionStatus;
-  /** Indique si l'API Web Speech est supportée */
-  isSupported: boolean;
-  /** Démarre l'écoute vocale */
-  startListening: () => void;
-  /** Arrête l'écoute vocale */
-  stopListening: () => void;
-  /** Bascule l'état d'écoute (start/stop) */
-  toggleListening: () => void;
-  /** Réinitialise le transcript */
-  resetTranscript: () => void;
-  /** Message d'erreur éventuel */
-  errorMessage: string | null;
-}
-
-/**
- * Hook personnalisé pour la reconnaissance vocale
- * 
- * @param onResult - Callback appelé quand une phrase est reconnue avec succès
- * @returns Objet contenant l'état et les méthodes de contrôle
- * 
- * @example
- * ```tsx
- * const { transcript, status, toggleListening, isSupported } = useSpeechRecognition({
- *   onResult: (text) => console.log("Texte reconnu:", text)
- * });
- * ```
- */
-export function useSpeechRecognition(
-  onResult?: (transcript: string) => void
-): UseSpeechRecognitionReturn {
-  // État du texte transcrit
-  const [transcript, setTranscript] = useState<string>("");
-  
-  // État de la reconnaissance vocale
+export function useSpeechRecognition(onResult?: (texte: string) => void) {
+  const [isSupported] = useState(() => constructeur() !== null);
   const [status, setStatus] = useState<SpeechRecognitionStatus>("idle");
-  
-  // Support de l'API
-  const [isSupported, setIsSupported] = useState<boolean>(false);
-  
-  // Message d'erreur
+  const [transcript, setTranscript] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  
-  // Référence vers l'instance SpeechRecognition
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const recognitionRef = useRef<any>(null);
-  
-  // Référence pour suivre si une reconnaissance est en cours
-  // Permet d'éviter les conflits de démarrage
-  const isStartingRef = useRef<boolean>(false);
+  const moteur = useRef<Moteur | null>(null);
+  const entendu = useRef("");
+  const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rappel = useRef(onResult);
+  useEffect(() => { rappel.current = onResult; }, [onResult]);
 
-  /**
-   * Initialisation de l'API Web Speech au montage du composant
-   * Vérifie la disponibilité et configure l'instance
-   */
-  useEffect(() => {
-    // Vérification côté client uniquement
-    if (typeof window === "undefined") return;
+  /** Détache le moteur : plus aucun de ses événements n'atteint la page. */
+  const lacher = useCallback((r: Moteur) => {
+    r.onresult = null; r.onerror = null; r.onend = null;
+    if (moteur.current === r) moteur.current = null;
+    if (minuteur.current) { clearTimeout(minuteur.current); minuteur.current = null; }
+  }, []);
 
-    // Récupération de l'API (avec préfixe webkit pour Safari)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const w = window as any;
-    const SpeechRecognition = w.SpeechRecognition || w.webkitSpeechRecognition;
+  const terminer = useCallback((r: Moteur) => {
+    if (moteur.current !== r) return;
+    lacher(r);
+    setStatus("idle");
+    // Rappel à chaque fin d'écoute, même sans rien entendu (texte vide) : la page sait que c'est fini.
+    rappel.current?.(entendu.current);
+  }, [lacher]);
 
-    if (!SpeechRecognition) {
-      setIsSupported(false);
-      setErrorMessage("La reconnaissance vocale n'est pas supportée par ce navigateur.");
-      return;
-    }
-
-    setIsSupported(true);
-
-    // Création et configuration de l'instance
-    const recognition = new SpeechRecognition();
-    
-    // Configuration de la reconnaissance
-    recognition.continuous = false;      // Une seule phrase à la fois
-    recognition.interimResults = false;  // Uniquement les résultats finaux
-    recognition.lang = "fr-FR";          // Langue française
-    recognition.maxAlternatives = 1;     // Une seule alternative
-
-    // Gestionnaire de résultat réussi
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
-      const result = event.results[event.resultIndex];
-      const transcriptText = result[0].transcript;
-      
-      setTranscript(transcriptText);
-      setStatus("processing");
-      
-      // Appel du callback avec le texte transcrit
-      if (onResult) {
-        onResult(transcriptText);
-      }
-      
-      // Retour à l'état idle après traitement
-      setTimeout(() => setStatus("idle"), 500);
-    };
-
-    // Gestionnaire de fin d'écoute
-    recognition.onend = () => {
-      // Réinitialisation du flag de démarrage
-      isStartingRef.current = false;
-      
-      // Ne passe en idle que si on n'est pas en traitement
-      setStatus((prev) => (prev === "processing" ? prev : "idle"));
-    };
-
-    // Gestionnaire d'erreur
-    recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-      // L'erreur "aborted" est normale quand on démarre une nouvelle reconnaissance
-      // ou qu'on arrête manuellement - on ne la traite pas comme une erreur critique
-      if (event.error === "aborted") {
-        // Réinitialisation silencieuse sans message d'erreur
-        setStatus("idle");
-        setErrorMessage(null);
-        isStartingRef.current = false;
-        return;
-      }
-      
-      // Pour les autres erreurs, on affiche un message
-      console.error("Erreur de reconnaissance vocale:", event.error);
-      
-      // Messages d'erreur personnalisés selon le type
-      const errorMessages: Record<string, string> = {
-        "not-allowed": "Accès au microphone refusé. Veuillez autoriser l'accès.",
-        "no-speech": "Aucune parole détectée. Réessayez.",
-        "audio-capture": "Aucun microphone détecté.",
-        "network": "Erreur réseau. Vérifiez votre connexion.",
-      };
-      
-      setErrorMessage(errorMessages[event.error] || `Erreur: ${event.error}`);
-      setStatus("error");
-      isStartingRef.current = false;
-      
-      // Retour à idle après 3 secondes
-      setTimeout(() => {
-        setStatus("idle");
-        setErrorMessage(null);
-      }, 3000);
-    };
-
-    recognitionRef.current = recognition;
-
-    // Cleanup au démontage
-    return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-      }
-    };
-  }, [onResult]);
-
-  /**
-   * Démarre l'écoute vocale
-   */
   const startListening = useCallback(() => {
-    if (!recognitionRef.current) return;
-    
-    // Évite les démarrages multiples simultanés
-    if (status === "listening" || isStartingRef.current) {
-      return;
-    }
-    
-    // Si une reconnaissance est en cours, on l'arrête d'abord
-    try {
-      const currentState = recognitionRef.current.state;
-      if (currentState && currentState !== "inactive") {
-        // La reconnaissance est déjà active, on ne fait rien
-        // ou on attend qu'elle se termine naturellement
-        return;
-      }
-    } catch (e) {
-      // Ignore les erreurs de vérification d'état
-    }
-    
+    const C = constructeur();
+    if (!C || moteur.current) return;
+    const r = new C();
+    r.lang = "fr-FR";
+    r.continuous = false;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    r.onresult = (e) => {
+      const morceaux: string[] = [];
+      for (let i = 0; i < e.results.length; i++) morceaux.push(e.results[i][0]?.transcript ?? "");
+      entendu.current = assembler(morceaux);
+      setTranscript(entendu.current);
+    };
+    r.onerror = (e) => {
+      if (e.error === "aborted") return;
+      setErrorMessage(MESSAGES[e.error] ?? MESSAGE_PAR_DEFAUT);
+    };
+    r.onend = () => terminer(r);
+    entendu.current = "";
+    setTranscript("");
     setErrorMessage(null);
-    setTranscript("");
-    isStartingRef.current = true;
-    
+    moteur.current = r;
     try {
-      recognitionRef.current.start();
+      r.start();
       setStatus("listening");
-    } catch (error: unknown) {
-      // L'erreur "InvalidStateError" est normale si on essaie de démarrer
-      // alors qu'une reconnaissance est déjà en cours - on l'ignore
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      
-      if (errorMessage.includes("InvalidStateError") || errorMessage.includes("already started")) {
-        // La reconnaissance est déjà en cours, on met juste à jour le statut
-        setStatus("listening");
-        isStartingRef.current = false;
-        return;
-      }
-      
-      console.error("Erreur au démarrage de l'écoute:", error);
-      setErrorMessage("Impossible de démarrer l'écoute.");
-      setStatus("error");
-      isStartingRef.current = false;
+    } catch {
+      lacher(r);
+      setStatus("idle");
+      setErrorMessage(MESSAGE_PAR_DEFAUT);
     }
-  }, [status]);
+  }, [lacher, terminer]);
 
-  /**
-   * Arrête l'écoute vocale
-   */
+  /** Fin demandée : le navigateur rend la fin de la phrase, puis l'écoute se clôt. */
   const stopListening = useCallback(() => {
-    if (!recognitionRef.current) return;
-    
-    isStartingRef.current = false;
-    
-    // Arrête même si le statut n'est pas exactement "listening"
-    // (peut être en transition)
-    try {
-      if (recognitionRef.current.state !== "inactive") {
-        recognitionRef.current.stop();
-      }
-      setStatus("idle");
-    } catch (error) {
-      // Ignore les erreurs d'arrêt (peut être déjà arrêté)
-      setStatus("idle");
-    }
-  }, []);
+    const r = moteur.current;
+    if (!r) return;
+    // L'état se pose avant stop() : un moteur qui rend onend tout de suite repasse bien à « idle ».
+    setStatus("stopping");
+    try { r.stop(); } catch { terminer(r); return; }
+    if (moteur.current === r && !minuteur.current) minuteur.current = setTimeout(() => { try { r.abort(); } catch { /* déjà arrêté */ } terminer(r); }, DELAI_FIN_MS);
+  }, [terminer]);
 
-  /**
-   * Bascule entre les états d'écoute
-   */
-  const toggleListening = useCallback(() => {
-    if (status === "listening") {
-      stopListening();
-    } else {
-      startListening();
-    }
-  }, [status, startListening, stopListening]);
+  /** Abandon : rien de ce qui a été entendu n'est gardé (fermeture, envoi). */
+  const cancelListening = useCallback(() => {
+    const r = moteur.current;
+    if (!r) return;
+    lacher(r);
+    try { r.abort(); } catch { /* déjà arrêté */ }
+    setStatus("idle");
+  }, [lacher]);
 
-  /**
-   * Réinitialise le texte transcrit
-   */
-  const resetTranscript = useCallback(() => {
-    setTranscript("");
-  }, []);
+  useEffect(() => () => {
+    const r = moteur.current;
+    if (r) { lacher(r); try { r.abort(); } catch { /* déjà arrêté */ } }
+  }, [lacher]);
 
-  return {
-    transcript,
-    status,
-    isSupported,
-    startListening,
-    stopListening,
-    toggleListening,
-    resetTranscript,
-    errorMessage,
-  };
+  const resetTranscript = useCallback(() => { entendu.current = ""; setTranscript(""); }, []);
+
+  return { transcript, status, isSupported, startListening, stopListening, cancelListening, resetTranscript, errorMessage };
 }
-

@@ -74,7 +74,8 @@ export function checkRateLimit(key: string, options: RateLimitOptions): RateLimi
   };
 }
 
-/** Réservé aux tests : vide l'état du limiteur. */
-export function resetRateLimiter() {
-  buckets.clear();
+/** Rend une unité consommée (une connexion réussie ne compte pas contre le compte). */
+export function rendre(key: string) {
+  const bucket = buckets.get(key);
+  if (bucket && bucket.count > 0) bucket.count -= 1;
 }

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ============================================================
-# Lumia, assistant vocal (Next.js 16, App Router)
+# Lumia, version Antonin (Next.js 16, App Router, Postgres sur okavio)
 # Image multi-stage : deps → build → runtime alpine non-root
 # ============================================================
 
@@ -34,14 +34,6 @@ WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Les variables NEXT_PUBLIC_* sont inlinées dans le bundle client AU BUILD.
-# Elles sont passées en build-args par la CI (ce ne sont PAS des secrets :
-# l'URL Supabase et l'anon key sont publiques par design, protégées par RLS).
-ARG NEXT_PUBLIC_SUPABASE_URL
-ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -76,9 +68,9 @@ USER node
 
 EXPOSE 3000
 
-# Healthcheck natif Docker : interroge /api/health (endpoint sans dépendance externe).
+# Healthcheck natif Docker : interroge /api/sante (endpoint sans dépendance externe).
 # wget est fourni par busybox dans alpine.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+  CMD wget -qO- http://127.0.0.1:3000/api/sante || exit 1
 
 CMD ["node", "server.js"]

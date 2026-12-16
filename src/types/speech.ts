@@ -7,7 +7,6 @@
  * États possibles de la reconnaissance vocale
  * - "idle" : En attente, pas d'écoute
  * - "listening" : Écoute en cours
- * - "processing" : Traitement de la transcription
- * - "error" : Erreur survenue
+ * - "stopping" : fin demandée, le navigateur rend la fin de la phrase
  */
-export type SpeechRecognitionStatus = "idle" | "listening" | "processing" | "error";
+export type SpeechRecognitionStatus = "idle" | "listening" | "stopping";
