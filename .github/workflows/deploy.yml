@@ -1,0 +1,39 @@
+name: 🚀 Deploy
+
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    name: 🚀 Deploy to VPS (Infomaniak)
+    runs-on: ubuntu-latest
+    # Environment GitHub avec règle de protection possible
+    # (Settings → Environments → production → required reviewers)
+    environment:
+      name: production
+      url: https://${{ vars.LUMIA_DOMAIN }}
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            # set -e remplace script_stop (déprécié) : stoppe à la 1re erreur
+            set -euo pipefail
+            cd ~/projects/lumia
+            # Récupère les derniers fichiers compose/monitoring/scripts versionnés
+            git pull --ff-only
+            # Base d'abord (et reprise de données si un export attend), puis l'appli
+            bash deploiement/deployer.sh
+
+      - name: Vérifier que la prod répond (smoke test)
+        # /api/sante interroge la base : 200 seulement si l'appli ET Postgres répondent.
+        run: |
+          sleep 20
+          curl --fail --silent --show-error --max-time 10 \
+            --retry 6 --retry-delay 10 --retry-all-errors \
+            "https://${{ vars.LUMIA_DOMAIN }}/api/sante"

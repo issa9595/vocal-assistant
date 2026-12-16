@@ -6,12 +6,13 @@
 import webpush from "web-push";
 import { q } from "./db";
 import { heureFr, jourCle } from "@/lib/temps";
+import { URL_PUBLIQUE } from "@/lib/site";
 
 let pret = false;
 export function pushActif(): boolean {
   const pub = process.env.VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
   if (!pub || !priv) return false;
-  if (!pret) { webpush.setVapidDetails(process.env.URL_PUBLIQUE || "https://lumia.okavio.com", pub, priv); pret = true; }
+  if (!pret) { webpush.setVapidDetails(URL_PUBLIQUE, pub, priv); pret = true; }
   return true;
 }
 export const clePublique = () => process.env.VAPID_PUBLIC_KEY ?? null;

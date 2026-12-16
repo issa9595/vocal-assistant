@@ -1,4 +1,5 @@
 import { erreur, limite, lireJson, ok, protege } from "@/server/http";
+import { URL_PUBLIQUE } from "@/lib/site";
 import { creerParrainage, listerParrainages, PARRAINAGE_MAX } from "@/server/invitations";
 
 /** Les invitations du membre (état seulement : le code n'est jamais gardé en clair). */
@@ -14,6 +15,5 @@ export const POST = protege(async (req, u) => {
   const note = (typeof c?.note === "string" ? c.note : "").replace(/\s+/g, " ").trim().slice(0, 60);
   const code = await creerParrainage(u.id, note);
   if (!code) return erreur(`Vous avez déjà ${PARRAINAGE_MAX} invitations en cours ou utilisées pendant la bêta.`, 409);
-  const base = process.env.URL_PUBLIQUE || "https://lumia.okavio.com";
-  return ok({ code, lien: `${base}/inscription?code=${code}` }, 201);
+  return ok({ code, lien: `${URL_PUBLIQUE}/inscription?code=${code}` }, 201);
 });

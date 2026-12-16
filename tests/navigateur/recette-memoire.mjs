@@ -1,7 +1,7 @@
 /**
  * Recette de la mémoire sur la VRAIE app (ou un serveur local) : compte jetable, formulaire d'accueil,
  * conversation réelle, export, puis suppression du compte même en cas d'échec.
- *   node tests/navigateur/recette-memoire.mjs https://lumia.okavio.com <dossier-captures>
+ *   node tests/navigateur/recette-memoire.mjs https://lumia.issa.madayev.mds-nantes.fr <dossier-captures>
  * Coût : 4 appels Gemini.
  */
 import { createRequire } from "node:module";
@@ -9,7 +9,7 @@ import { mkdirSync } from "node:fs";
 const require = createRequire(process.env.PLAYWRIGHT_DIR ?? "/Users/antoninlebas/ClaudeCode/.tools/shotter/node_modules/");
 const { chromium } = require("playwright-core");
 
-const BASE = process.argv[2] ?? "https://lumia.okavio.com";
+const BASE = process.argv[2] ?? "https://lumia.issa.madayev.mds-nantes.fr";
 const SORTIE = process.argv[3] ?? "recette";
 mkdirSync(SORTIE, { recursive: true });
 const email = `recette-memoire-${Date.now()}@example.com`;

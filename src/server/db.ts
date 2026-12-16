@@ -1,5 +1,5 @@
 /**
- * Accès à la base Postgres de Lumia (hébergée sur okavio, réseau Docker privé).
+ * Accès à la base Postgres de Lumia (conteneur Postgres sur le VPS, réseau Docker privé).
  * Le schéma est appliqué au premier appel : une seule source, `schema.ts`.
  */
 import { Pool, type PoolClient, type QueryResultRow } from "pg";

@@ -6,7 +6,7 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
-import { q } from "./db";
+import { q, transaction } from "./db";
 
 const scrypt = promisify(scryptCb) as (mdp: string, sel: Buffer, len: number) => Promise<Buffer>;
 export const COOKIE = "lumia_session";
@@ -60,3 +60,18 @@ export async function utilisateurCourant(): Promise<Utilisateur | null> {
 
 export const emailValide = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 export const mdpValide = (m: string) => typeof m === "string" && m.length >= 10 && m.length <= 200;
+
+/**
+ * Les comptes sans connexion depuis trois ans sont supprimés, comme le promet la politique de
+ * confidentialité. Même règle que la suppression par la personne : ses invitations jamais servies partent
+ * avec elle, le reste suit par cascade.
+ */
+export async function purgerComptesInactifs(): Promise<number> {
+  return transaction(async (c) => {
+    const ids = (await c.query<{ id: string }>("SELECT id FROM utilisateurs WHERE vu < now() - interval '3 years' FOR UPDATE")).rows.map((r) => r.id);
+    if (!ids.length) return 0;
+    await c.query("DELETE FROM invitations WHERE invite_par = ANY($1) AND utilise_le IS NULL", [ids]);
+    await c.query("DELETE FROM utilisateurs WHERE id = ANY($1)", [ids]);
+    return ids.length;
+  });
+}

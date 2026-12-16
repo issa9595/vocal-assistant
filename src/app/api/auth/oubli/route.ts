@@ -3,6 +3,7 @@ import { erreur, ip, journal, limite, lireJson, ok, origineSure } from "@/server
 import { empreinte, jetonAleatoire } from "@/server/auth";
 import { envoyerCourriel } from "@/server/courriel";
 import { q } from "@/server/db";
+import { URL_PUBLIQUE } from "@/lib/site";
 
 export async function POST(req: NextRequest) {
   if (!origineSure(req)) return erreur("Origine refusée.", 403);
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
   if (r[0]) {
     const jeton = jetonAleatoire();
     await q("INSERT INTO reinitialisations (jeton_hash, utilisateur, expire) VALUES ($1,$2, now() + interval '1 hour')", [empreinte(jeton), r[0].id]);
-    const lien = `${process.env.URL_PUBLIQUE || "https://lumia.okavio.com"}/reinitialiser?jeton=${jeton}`;
+    const lien = `${URL_PUBLIQUE}/reinitialiser?jeton=${jeton}`;
     void envoyerCourriel(email, "Lumia : choisir un nouveau mot de passe",
       `Bonjour ${r[0].prenom},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien dans l'heure :\n${lien}\n\nSi vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.\n\nLumia`).catch((e) => console.error("[courriel]", journal(e)));
   }

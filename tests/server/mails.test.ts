@@ -21,7 +21,7 @@ describe("coffre des mots de passe d'application", async () => {
 
 describe("serveurs de mail : jamais une adresse interne (SSRF)", async () => {
   const { ipInterne, extrait } = await import("@/server/mails");
-  it.each(["10.0.0.5", "127.0.0.1", "192.168.1.1", "172.20.0.3", "169.254.169.254", "100.64.0.1", "::1", "fd00::1", "::ffff:10.0.0.1"])("%s est interne", (ip) => expect(ipInterne(ip)).toBe(true));
+  it.each(["10.0.0.5", "127.0.0.1", "192.168.1.1", "172.20.0.3", "169.254.169.254", "100.64.0.1", "::1", "::", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "::ffff:7f00:1", "64:ff9b::a00:1", "2002:a00:1::1"])("%s est interne", (ip) => expect(ipInterne(ip)).toBe(true));
   it.each(["142.250.27.108", "17.42.251.41", "2a00:1450:400c:c06::6d"])("%s est publique", (ip) => expect(ipInterne(ip)).toBe(false));
   it("un nom de serveur, jamais une IP ni un nom local", () => {
     expect(hoteValide("imap.gmail.com")).toBe(true);

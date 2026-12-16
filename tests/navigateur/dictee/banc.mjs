@@ -2,7 +2,7 @@
 // Usage, en local (harnais, aucun compte) :
 //   npx vite --config tests/navigateur/dictee/harnais/vite.config.mjs   puis
 //   node tests/navigateur/dictee/banc.mjs http://localhost:5199 [chrome|webkit]
-// Sur la production : node tests/navigateur/dictee/banc.mjs https://lumia.okavio.com
+// Sur la production : node tests/navigateur/dictee/banc.mjs https://lumia.issa.madayev.mds-nantes.fr
 //   (crée un compte de recette @example.com et le supprime à la fin).
 import { createRequire } from "node:module";
 // playwright-core n'est pas une dépendance de l'app : on le prend là où il est installé.
@@ -11,7 +11,7 @@ const { chromium, webkit } = require("playwright-core");
 
 // Une sortie coupée (« | head ») ne doit pas tuer le banc avant la suppression du compte de recette.
 process.stdout.on("error", () => {});
-const BASE = process.argv[2] ?? "https://lumia.okavio.com";
+const BASE = process.argv[2] ?? "https://lumia.issa.madayev.mds-nantes.fr";
 const MOTEUR = process.argv[3] ?? "chrome";
 const email = `banc-dictee-${Date.now()}@example.com`;
 const mdp = "banc-dictee-" + Math.random().toString(36).slice(2, 12);

@@ -7,6 +7,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.LUMIA_SANS_PURGE === "1") return;
   const { purgerAttenteTous } = await import("./server/memoire");
   const { purgerInvitations } = await import("./server/invitations");
+  const { purgerComptesInactifs } = await import("./server/auth");
   const { journal } = await import("./server/http");
   const purger = () => {
     purgerAttenteTous()
@@ -15,6 +16,9 @@ export async function register() {
     purgerInvitations()
       .then((n) => { if (n) console.log(`[purge] ${n} invitation(s) expirée(s) effacée(s)`); })
       .catch((e) => console.error("[purge] invitations", journal(e)));
+    purgerComptesInactifs()
+      .then((n) => { if (n) console.log(`[purge] ${n} compte(s) inactif(s) depuis 3 ans supprimé(s)`); })
+      .catch((e) => console.error("[purge] comptes inactifs", journal(e)));
   };
   // Les rappels sur le téléphone, chaque minute (sans clés VAPID dans le .env, rien ne part).
   const { envoyerRappels } = await import("./server/push");
@@ -31,5 +35,5 @@ export async function register() {
   }, 60_000).unref();
   setTimeout(purger, 60_000).unref();
   setInterval(purger, 3_600_000).unref();
-  console.log("[purge] santé sans réponse et invitations expirées : toutes les heures");
+  console.log("[purge] santé sans réponse, invitations expirées et comptes inactifs : toutes les heures");
 }

@@ -113,7 +113,7 @@ describe.skipIf(!actif)("poser puis annuler : l'agenda revient exactement à l'�
     const { POST } = await import("@/app/api/auth/connexion/route");
     await q("UPDATE utilisateurs SET mdp_hash = $1 WHERE id = $2", [await hacher("bon-mot-de-passe"), u]);
     let n = 0;
-    const essai = (email: string, mdp: string) => POST(new NextRequest("https://lumia.test/api/auth/connexion", { method: "POST", headers: { origin: "https://lumia.test", "x-forwarded-host": "lumia.test", "content-type": "application/json", "cf-connecting-ip": `10.0.0.${++n}` }, body: JSON.stringify({ email, mdp }) }));
+    const essai = (email: string, mdp: string) => POST(new NextRequest("https://lumia.test/api/auth/connexion", { method: "POST", headers: { origin: "https://lumia.test", "x-forwarded-host": "lumia.test", "content-type": "application/json", "x-real-ip": `10.0.0.${++n}` }, body: JSON.stringify({ email, mdp }) }));
     for (let i = 0; i < 12; i++) expect((await essai("annuler@essai.test", "bon-mot-de-passe")).status).toBe(200);
     for (let i = 0; i < 10; i++) expect((await essai("annuler@essai.test", "mauvais")).status).toBe(401);
     expect((await essai("annuler@essai.test", "bon-mot-de-passe")).status).toBe(429);
@@ -123,7 +123,7 @@ describe.skipIf(!actif)("poser puis annuler : l'agenda revient exactement à l'�
   it("connexion : 30 mauvais mots de passe envoyés en même temps depuis 30 IP, 10 examinés au plus", async () => {
     const { POST } = await import("@/app/api/auth/connexion/route");
     await q("UPDATE utilisateurs SET email = 'rafale@essai.test' WHERE id = $1", [u]);
-    const r = await Promise.all(Array.from({ length: 30 }, (_, i) => POST(new NextRequest("https://lumia.test/api/auth/connexion", { method: "POST", headers: { origin: "https://lumia.test", "x-forwarded-host": "lumia.test", "content-type": "application/json", "cf-connecting-ip": `10.2.0.${i}` }, body: JSON.stringify({ email: "rafale@essai.test", mdp: "mauvais" }) }))));
+    const r = await Promise.all(Array.from({ length: 30 }, (_, i) => POST(new NextRequest("https://lumia.test/api/auth/connexion", { method: "POST", headers: { origin: "https://lumia.test", "x-forwarded-host": "lumia.test", "content-type": "application/json", "x-real-ip": `10.2.0.${i}` }, body: JSON.stringify({ email: "rafale@essai.test", mdp: "mauvais" }) }))));
     const statuts = r.map((x) => x.status);
     expect(statuts.filter((x) => x === 401).length).toBeLessThanOrEqual(10);
     expect(statuts.filter((x) => x === 429).length).toBeGreaterThanOrEqual(20);
@@ -133,7 +133,7 @@ describe.skipIf(!actif)("poser puis annuler : l'agenda revient exactement à l'�
   it("réinitialisation : les autres liens du compte meurent avec le changement", async () => {
     const { POST } = await import("@/app/api/auth/reinitialiser/route");
     await q("INSERT INTO reinitialisations (jeton_hash, utilisateur, expire) VALUES ($1,$3,now() + interval '1 hour'), ($2,$3,now() + interval '1 hour')", [empreinte("lien-a"), empreinte("lien-b"), u]);
-    const envoyer = (jeton: string) => POST(new NextRequest("https://lumia.test/api/auth/reinitialiser", { method: "POST", headers: { origin: "https://lumia.test", "x-forwarded-host": "lumia.test", "content-type": "application/json", "cf-connecting-ip": "10.1.0.1" }, body: JSON.stringify({ jeton, mdp: "nouveau-mot-de-passe" }) }));
+    const envoyer = (jeton: string) => POST(new NextRequest("https://lumia.test/api/auth/reinitialiser", { method: "POST", headers: { origin: "https://lumia.test", "x-forwarded-host": "lumia.test", "content-type": "application/json", "x-real-ip": "10.1.0.1" }, body: JSON.stringify({ jeton, mdp: "nouveau-mot-de-passe" }) }));
     expect((await envoyer("lien-a")).status).toBe(200);
     expect((await envoyer("lien-b")).status).toBe(410);
   });

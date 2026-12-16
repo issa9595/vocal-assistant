@@ -21,7 +21,7 @@ export default async function Inscription({ searchParams }: { searchParams: Prom
   const { code } = await searchParams;
   const codeRecu = (typeof code === "string" ? code : "").slice(0, 40);
   return (
-    <PageAcces titre="Créer un compte" sous={SUR_INVITATION ? "Sur invitation pendant la bêta. Serveur en Europe, sauvegardes chiffrées." : "Gratuit pendant la bêta. Serveur en Europe, sauvegardes chiffrées."} pied={pied}>
+    <PageAcces titre="Créer un compte" sous={SUR_INVITATION ? "Sur invitation pendant la bêta. Serveur en Europe, sauvegarde chaque nuit." : "Gratuit pendant la bêta. Serveur en Europe, sauvegarde chaque nuit."} pied={pied}>
       <Formulaire action="/api/auth/inscription" vers="/app" bouton="Créer mon compte">
         {SUR_INVITATION ? <label className="champ"><span>Code d&apos;invitation</span><input name="code" defaultValue={codeRecu} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} placeholder="XXXX-XXXX-XXXX" required /></label> : null}
         <label className="champ"><span>Prénom</span><input name="prenom" autoComplete="given-name" maxLength={60} required /></label>

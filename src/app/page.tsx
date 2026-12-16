@@ -39,7 +39,7 @@ export default async function Vitrine({ searchParams }: { searchParams: Promise<
       </header>
 
       <main>
-        {compte === "supprime" ? <div className="mur"><p className="info" role="status">Votre compte et toutes vos données ont été supprimés. Une copie de sauvegarde chiffrée disparaît d&apos;elle-même sous 14 jours.</p></div> : null}
+        {compte === "supprime" ? <div className="mur"><p className="info" role="status">Votre compte et toutes vos données ont été supprimés. Une copie de sauvegarde disparaît d&apos;elle-même sous 14 jours.</p></div> : null}
         <section className="ouverture">
           <div className="mur">
             <div>
@@ -47,7 +47,7 @@ export default async function Vitrine({ searchParams }: { searchParams: Promise<
               <h1 className="t" style={{ marginTop: 18 }}>Dites ce qui vous attend. Lumia prépare le reste.</h1>
               <p className="chapo">Une échéance, une phrase. Lumia trouve les étapes cachées et les place dans vos créneaux libres. Vous validez : rien ne s&apos;écrit sans vous.</p>
               <div className="cta"><Principal /><a className="btn vide" href="#comment">Voir comment ça marche</a></div>
-              <p className="note">Serveur en Europe, sauvegardes chiffrées.</p>
+              <p className="note">Serveur en Europe, sauvegarde chaque nuit.</p>
             </div>
             <div className="scene" aria-hidden="true">
               <Pose n={4} classe="pose grande" />
@@ -145,7 +145,7 @@ export default async function Vitrine({ searchParams }: { searchParams: Promise<
             <h2 className="t">Votre temps vous appartient. Vos données aussi.</h2>
             <p>Lumia est en bêta. Elle grandit avec ceux qui l&apos;utilisent.</p>
             <div className="constellation">
-              <div className="atout a1">{I.europe}<span>Serveur en Europe, sauvegarde chiffrée</span></div>
+              <div className="atout a1">{I.europe}<span>Serveur en Europe, sauvegarde chaque nuit</span></div>
               <div className="atout a2">{I.sante}<span>La santé, seulement avec votre accord</span></div>
               <div className="atout a3">{I.oubli}<span>Tout ce qu&apos;elle sait s&apos;oublie d&apos;un geste</span></div>
               <div className="atout a4">{I.cadenas}<span>Vos données s&apos;exportent en un clic</span></div>

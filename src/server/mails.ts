@@ -17,20 +17,25 @@ const LOT_MAX = 150;
 
 /** Une adresse IP privée, locale ou réservée : un serveur mail « autre » ne doit jamais y mener (SSRF). */
 export function ipInterne(ip: string): boolean {
-  if (isIP(ip) === 6) return /^(::1?$|fe80:|fc|fd|::ffff:(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.))/i.test(ip);
+  // IPv6 : boucle, non spécifiée, lien local, privée, IPv4 encapsulée (::ffff:, NAT64, 6to4) : aucun serveur mail public n'en a besoin.
+  if (isIP(ip) === 6) return /^(::1?$|fe[89ab]|fc|fd|::ffff:|64:ff9b:|2002:)/i.test(ip);
   const [a, b] = ip.split(".").map(Number);
   return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
 }
 
-/** Le serveur doit être un nom public qui ne mène qu'à des adresses publiques. */
-async function hoteSur(hote: string): Promise<boolean> {
-  if (!hoteValide(hote)) return false;
-  try { const r = await lookup(hote, { all: true }); return r.length > 0 && r.every((x) => !ipInterne(x.address)); }
-  catch { return false; }
+/**
+ * L'adresse publique où joindre le serveur, ou null. La connexion se fait ensuite sur CETTE adresse : une
+ * seconde résolution DNS (au moment de se connecter, ou 30 minutes plus tard) pourrait mener ailleurs.
+ */
+async function adresseSure(hote: string): Promise<string | null> {
+  if (!hoteValide(hote)) return null;
+  try { const r = await lookup(hote, { all: true }); return r.length > 0 && r.every((x) => !ipInterne(x.address)) ? r[0].address : null; }
+  catch { return null; }
 }
 
-function client(hote: string, port: number, adresse: string, mdp: string) {
-  return new ImapFlow({ host: hote, port, secure: true, auth: { user: adresse, pass: mdp }, logger: false, socketTimeout: 30_000, greetingTimeout: 15_000, connectionTimeout: 15_000 });
+/** servername : le certificat TLS est vérifié pour le nom du serveur, même si l'on se connecte à son adresse IP. */
+function client(hote: string, ip: string, port: number, adresse: string, mdp: string) {
+  return new ImapFlow({ host: ip, servername: hote, port, secure: true, auth: { user: adresse, pass: mdp }, logger: false, socketTimeout: 30_000, greetingTimeout: 15_000, connectionTimeout: 15_000 });
 }
 
 /** Le message à montrer quand la connexion échoue (sans détail technique). */
@@ -48,8 +53,9 @@ export const listerBoites = (u: string) => q<Boite>("SELECT id, adresse, hote, a
 export async function ajouterBoite(u: string, adresse: string, hote: string, mdp: string): Promise<string | null> {
   if (!coffreActif()) return "La lecture des mails n'est pas encore en service.";
   if ((await listerBoites(u)).length >= BOITES_MAX) return `${BOITES_MAX} boîtes au plus.`;
-  if (!(await hoteSur(hote))) return "Ce serveur de mail n'est pas valable.";
-  const c = client(hote, 993, adresse, mdp);
+  const ip = await adresseSure(hote);
+  if (!ip) return "Ce serveur de mail n'est pas valable.";
+  const c = client(hote, ip, 993, adresse, mdp);
   try { await c.connect(); await c.logout(); }
   catch (e) { c.close(); return raison(e); }
   await q(`INSERT INTO connexions (utilisateur, source, adresse, hote, secret_chiffre, accord_le) VALUES ($1,'mail',$2,$3,$4, now())
@@ -74,7 +80,13 @@ export async function lireBoite(id: string): Promise<number> {
   const [b] = await q<{ utilisateur: string; adresse: string; hote: string; port: number; secret_chiffre: string; derniere_lecture: Date | null }>(
     "SELECT utilisateur, adresse, hote, port, secret_chiffre, derniere_lecture FROM connexions WHERE id = $1", [id]);
   if (!b) return 0;
-  const c = client(b.hote, b.port, b.adresse, dechiffrer(b.secret_chiffre));
+  // Revérifié à chaque lecture : le nom a pu changer d'adresse depuis l'ajout de la boîte.
+  const ip = await adresseSure(b.hote);
+  if (!ip) {
+    await q("UPDATE connexions SET derniere_lecture = now(), erreur = $2 WHERE id = $1", [id, "Le serveur de cette boîte ne répond pas. Vérifiez son nom."]);
+    return 0;
+  }
+  const c = client(b.hote, ip, b.port, b.adresse, dechiffrer(b.secret_chiffre));
   let n = 0;
   try {
     await c.connect();

@@ -15,8 +15,14 @@ export function origineSure(req: NextRequest): boolean {
   try { return new URL(origine).host === hote; } catch { return false; }
 }
 
+/**
+ * L'adresse du visiteur, pour les limites de débit. X-Real-IP est réécrit par Nginx Proxy Manager avec
+ * l'adresse réelle : le visiteur ne peut pas le choisir (le conteneur n'a aucun port publié, tout passe par
+ * NPM). À défaut, le DERNIER maillon de X-Forwarded-For, ajouté par le proxy ; le premier vient du
+ * visiteur. CF-Connecting-IP n'est pas lu : sans Cloudflare devant le site, n'importe qui peut le remplir.
+ */
 export function ip(req: NextRequest): string {
-  return (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "inconnue").trim();
+  return (req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "inconnue").trim();
 }
 
 export function limite(cle: string, nombre: number, fenetreMs: number, message = "Trop de demandes d'un coup. Réessayez dans un instant."): NextResponse | null {

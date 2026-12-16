@@ -1,0 +1,62 @@
+name: 🧪 Tests
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    name: 🧪 Tests unitaires (Vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run unit tests
+        run: npm test
+        env:
+          CI: true
+          TZ: Europe/Paris
+
+  test-db:
+    name: 🗄️ Tests sur une vraie base (Postgres 17)
+    runs-on: ubuntu-latest
+    # Base jetable, détruite avec le job : rien ne touche la prod.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lumia
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: lumia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lumia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run database tests
+        run: npm run test:integ
+        env:
+          CI: true
+          TZ: Europe/Paris
+          LUMIA_TEST_DB: "1"
+          DATABASE_URL: postgres://lumia:essai@localhost:5432/lumia

@@ -47,3 +47,11 @@ next-env.d.ts
 *.dump
 banc-ia*.txt
 
+
+# secrets monitoring (présent uniquement sur le VPS)
+monitoring/alertmanager/discord_webhook
+
+# données personnelles : exports à importer et sauvegardes de la base, jamais dans git
+/deploiement/import/
+/sauvegardes/
+*.sql.gz

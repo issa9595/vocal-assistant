@@ -11,10 +11,10 @@ export default function Mentions() {
       <h2>Éditeur</h2>
       <p>{e.nom}{e.siren ? `, SIREN ${e.siren}` : ""}.{e.adresse ? ` ${e.adresse}.` : ""}</p>
       {e.contact ? <p>Contact : <a className="lien" style={{ padding: 0 }} href={`mailto:${e.contact}`}>{e.contact}</a></p> : null}
-      <p>Directeur de la publication : Antonin Lebas.</p>
+      <p>Directeur de la publication : {e.directeur}.</p>
       <p>Lumia est un projet étudiant porté par Antonin Lebas, Maëlane et Issa, dans le cadre du MBA de MyDigitalSchool.</p>
       <h2>Hébergement</h2>
-      <p>{e.hebergeur}. Serveur situé dans l&apos;{e.paysServeur}.</p>
+      <p>{e.hebergeur}. Serveur situé en {e.paysServeur}.</p>
       <h2>Propriété</h2>
       <p>La marque, le logo et les textes de Lumia appartiennent à leurs auteurs. Toute reproduction demande leur accord.</p>
     </PageTexte>

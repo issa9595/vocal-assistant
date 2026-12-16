@@ -42,6 +42,9 @@ design-system
 *.html
 Instruction.md
 PROMPT-*.md
+monitoring
+deploiement
+sauvegardes
 
 
 # Logs

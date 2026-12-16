@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ============================================================
-# Lumia, version Antonin (Next.js 16, App Router, Postgres sur okavio)
+# Lumia (Next.js 16, App Router, Postgres auto-hébergé sur le VPS Infomaniak)
 # Image multi-stage : deps → build → runtime alpine non-root
 # ============================================================
 
